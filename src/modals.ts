@@ -2,7 +2,7 @@
 import { App, debounce, Modal, setIcon, Setting, SuggestModal, TFile } from 'obsidian';
 import type PersonalGardenPlugin from './main';
 import type { GardenStatus } from './settings';
-import { GardenNote } from './model';
+import { GardenNote, UNPLANTED } from './model';
 import { StatusAction, statusActions, watchedFolderFor } from './status';
 import { openNote, relativeTime, statusIcon } from './ui';
 
@@ -117,6 +117,12 @@ export class UnplantedModal extends Modal {
 			return;
 		}
 		const bar = c.createDiv({ cls: 'pg-modal-bar' });
+		const show = bar.createEl('button', { text: 'Show in garden' });
+		show.setAttribute('aria-label', 'See these notes on the garden page (Unplanted filter)');
+		show.addEventListener('click', () => {
+			this.close();
+			void this.plugin.openGarden({ statuses: [UNPLANTED] }, 'created', true);
+		});
 		const input = bar.createEl('input', { type: 'search', placeholder: 'Filter…' });
 		input.addEventListener('input', debounce(() => {
 			this.query = input.value.toLowerCase();
@@ -132,6 +138,7 @@ export class UnplantedModal extends Modal {
 			this.selected.clear();
 			this.renderList();
 		});
+		bar.appendChild(show); // last in the row
 		this.listEl = c.createDiv({ cls: 'pg-modal-list' });
 		new Setting(c)
 			.setDesc('Planting adds the status tag to each note’s frontmatter (this also updates its modified time).')

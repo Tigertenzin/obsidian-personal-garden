@@ -105,6 +105,9 @@ export default class PersonalGardenPlugin extends Plugin {
 			await leaf.setViewState({ type: GARDEN_VIEW, active: true });
 		}
 		await ws.revealLeaf(leaf);
+		// After a restart the tab may not be loaded yet ("deferred"): load it so the filter can be applied.
+		await leaf.loadIfDeferred();
+		ws.setActiveLeaf(leaf, { focus: true });
 		if (filter && leaf.view instanceof GardenView) leaf.view.applyFilter(filter, sort, desc);
 	}
 
@@ -149,11 +152,6 @@ export default class PersonalGardenPlugin extends Plugin {
 			id: 'find-unplanted',
 			name: 'Find notes missing a garden status (watched folders)',
 			callback: () => this.openUnplantedModal(),
-		});
-		this.addCommand({
-			id: 'show-unplanted',
-			name: 'Show notes missing a garden status in the garden',
-			callback: () => void this.openGarden({ statuses: ['__unplanted'] }, 'created', true),
 		});
 		this.addCommand({
 			id: 'show-tending',

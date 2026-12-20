@@ -56,7 +56,7 @@ without one, its emoji is used.
   file explorer to set them all at once.
 - **Watched folders**: notes in these folders should always have a status. New notes there (and
   notes moved in) are planted automatically; *Find notes missing a garden status* lists the ones
-  without, to plant in bulk. Existing notes are never planted on their own. How it works (no
+  without, to plant in bulk (its *Show in garden* button shows them on the garden page instead). Existing notes are never planted on their own. How it works (no
   polling, only Obsidian's vault events):
   - creating a note starts a short timer (2.5 s by default); every edit to the note restarts it,
     so the status is added only once the note has been quiet, after any template has finished.
