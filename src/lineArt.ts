@@ -1,74 +1,88 @@
-// Built-in line-art icons, one per default status (original drawings for this plugin).
+// Built-in line-art icons, one per default status plus unplanted (original drawings for this plugin,
+// refined one by one with the user on 2026-12-20).
 // Each is a 40 × 54 drawing standing on a ground line at the bottom, drawn with strokes only,
 // so it reads as a little plant/object in the garden. Used when Settings → Icons is "Line art".
+
+import { UNPLANTED } from './model';
 
 const S = (body: string) =>
 	`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 54" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4">${body}</svg>`;
 
 const GREEN = '#5f9e46';
-const TEAL = '#2f9c8c';
 const PINK = '#d4568f';
 const BROWN = '#8a5a32';
-const STEEL = '#6f8496';
 const GREY = '#878787';
 const AMBER = '#c98a2b';
 const PINE = '#2f7a52';
 
 export const LINE_ART: Record<string, string> = {
+	// Unplanted: a bare mound of soil, waiting.
+	[UNPLANTED]: S(`
+		<path d="M9 52c1-6 6-9 11-9s10 3 11 9" stroke="${BROWN}"/>
+		<path d="M6 52h28" stroke="${BROWN}"/>`),
 	// A stem with two small leaves.
+	// The ground is drawn last, so it sits over the bottom of the stem.
 	sapling: S(`
-		<path d="M12 52h16" stroke="${BROWN}"/>
 		<path d="M20 52V38" stroke="${GREEN}"/>
 		<path d="M20 42c-1-5-5-8-10-8 0 5 4 8 10 8z" stroke="${GREEN}"/>
-		<path d="M20 39c1-5 5-8 10-8 0 5-4 8-10 8z" stroke="${GREEN}"/>`),
-	// Taller, more leaves, and a closed bud.
+		<path d="M20 39c1-5 5-8 10-8 0 5-4 8-10 8z" stroke="${GREEN}"/>
+		<path d="M12 52h16" stroke="${BROWN}"/>`),
+	// Taller, with a closed tulip bud.
 	sprout: S(`
-		<path d="M10 52h20" stroke="${BROWN}"/>
-		<path d="M20 52V22" stroke="${TEAL}"/>
-		<path d="M20 46c-2-5-6-7-11-6 1 5 6 7 11 6z" stroke="${TEAL}"/>
-		<path d="M20 38c2-5 6-7 11-6-1 5-6 7-11 6z" stroke="${TEAL}"/>
-		<path d="M20 22c-4-2-5-7-3-11l3 3 3-3c2 4 1 9-3 11z" stroke="${PINK}"/>`),
-	// In full bloom: petals around a centre, leaves on the stem.
+		<path d="M20 52V30" stroke="${GREEN}"/>
+		<path d="M20 46c-2-5-6-7-11-6 1 5 6 7 11 6z" stroke="${GREEN}"/>
+		<path d="M20 41c2-5 6-7 11-6-1 5-6 7-11 6z" stroke="${GREEN}"/>
+		<path d="M20 30c-6-2-7-10-4-16l4 4 4-4c3 6 2 14-4 16z" stroke="${PINK}"/>
+		<path d="M10 52h20" stroke="${BROWN}"/>`),
+	// In full bloom: five round petals around an amber centre.
 	thriving: S(`
-		<path d="M8 52h24" stroke="${BROWN}"/>
-		<path d="M20 52V24" stroke="${GREEN}"/>
+		<path d="M20 52V22" stroke="${GREEN}"/>
 		<path d="M20 44c-2-5-7-7-12-6 1 5 6 8 12 6z" stroke="${GREEN}"/>
 		<path d="M20 36c2-5 7-7 12-6-1 5-6 8-12 6z" stroke="${GREEN}"/>
-		<circle cx="20" cy="14" r="3" stroke="${AMBER}"/>
-		<path d="M20 11c-3-3-3-8 0-9 3 1 3 6 0 9zM23 14c3-3 8-3 9 0-1 3-6 3-9 0zM20 17c3 3 3 8 0 9-3-1-3-6 0-9zM17 14c-3 3-8 3-9 0 1-3 6-3 9 0z" stroke="${PINK}"/>`),
-	// A bent stem with its head hanging down and a fallen leaf.
+		${[-90, -18, 54, 126, 198].map((a) => {
+			const x = (20 + 6.4 * Math.cos((a * Math.PI) / 180)).toFixed(2);
+			const y = (14 + 6.4 * Math.sin((a * Math.PI) / 180)).toFixed(2);
+			return `<circle cx="${x}" cy="${y}" r="3.6" stroke="${PINK}"/>`;
+		}).join('')}
+		<circle cx="20" cy="14" r="2.4" stroke="${AMBER}"/>
+		<path d="M8 52h24" stroke="${BROWN}"/>`),
+	// A simple wilted stem: hooked over, one drooping leaf, one fallen leaf.
 	withered: S(`
-		<path d="M10 52h20" stroke="${BROWN}"/>
-		<path d="M18 52V30c0-6 4-10 9-9" stroke="${BROWN}"/>
-		<path d="M27 21c3 1 4 4 3 8-3 0-5-3-3-8z" stroke="${BROWN}"/>
-		<path d="M18 42c-2-3-5-4-8-3 1 3 5 4 8 3z" stroke="${BROWN}"/>
-		<path d="M26 50c2-2 5-2 7 0-2 2-5 2-7 0z" stroke="${BROWN}"/>`),
-	// Garden shears.
+		<path d="M18 52V35c0-6 4-10 9-9" stroke="${BROWN}"/>
+		<path d="M27 26c3 1 4 4 3 8-3 0-5-3-3-8z" stroke="${BROWN}"/>
+		<path d="M18 45c-2-3-5-4-8-3 1 3 5 4 8 3z" stroke="${BROWN}"/>
+		<path d="M26 50c2-2 5-2 7 0-2 2-5 2-7 0z" stroke="${BROWN}"/>
+		<path d="M10 52h20" stroke="${BROWN}"/>`),
+	// A pruned plant: its top cut off flat and a side branch snipped.
 	pruning: S(`
-		<path d="M10 52h20" stroke="${BROWN}"/>
-		<path d="M16 34L28 8M24 34L12 8" stroke="${STEEL}"/>
-		<circle cx="14" cy="40" r="5" stroke="${STEEL}"/>
-		<circle cx="26" cy="40" r="5" stroke="${STEEL}"/>
-		<circle cx="20" cy="22" r="1" stroke="${STEEL}"/>`),
-	// A little cairn of stacked stones.
+		<path d="M20 52V24" stroke="${GREEN}"/>
+		<path d="M17.5 24h5" stroke="${GREEN}"/>
+		<path d="M20 44c-2-5-7-7-12-6 1 5 6 8 12 6z" stroke="${GREEN}"/>
+		<path d="M20 36l6-5" stroke="${GREEN}"/>
+		<path d="M24.5 29.5l3 3" stroke="${GREEN}"/>
+		<path d="M10 52h20" stroke="${BROWN}"/>`),
+	// Two rocks, a big one and a small one, resting on the ground.
 	stone: S(`
-		<path d="M4 52h32" stroke="${BROWN}"/>
-		<ellipse cx="20" cy="46" rx="12" ry="5" stroke="${GREY}"/>
-		<ellipse cx="19" cy="36" rx="8.5" ry="4.2" stroke="${GREY}"/>
-		<ellipse cx="20.5" cy="27.5" rx="5.5" ry="3.3" stroke="${GREY}"/>`),
-	// A toolbox with a handle and a latch.
+		<path d="M6 51c-1-6 2-12 8-14 5-1 9 1 11 5 1 3 1 6 0 9z" stroke="${GREY}"/>
+		<path d="M24 51c0-4 3-7 6-7s5 3 5 7z" stroke="${GREY}"/>
+		<path d="M10 44c1-2 2-3 4-3" stroke="${GREY}" stroke-width="1.6"/>
+		<path d="M4 52h32" stroke="${BROWN}"/>`),
+	// A small toolbox with a handle and a latch.
 	toolbox: S(`
-		<path d="M4 52h32" stroke="${BROWN}"/>
-		<rect x="6" y="32" width="28" height="18" rx="2" stroke="${AMBER}"/>
-		<path d="M14 32v-5h12v5" stroke="${AMBER}"/>
-		<path d="M6 39h28" stroke="${AMBER}"/>
-		<path d="M18 39v4h4v-4" stroke="${AMBER}"/>`),
-	// A little grove: two trees.
+		<rect x="8" y="38" width="24" height="12" rx="2" stroke="${AMBER}"/>
+		<path d="M15 38v-4h10v4" stroke="${AMBER}"/>
+		<path d="M8 43h24" stroke="${AMBER}"/>
+		<path d="M18 43v2.5h4V43" stroke="${AMBER}"/>
+		<path d="M6 52h28" stroke="${BROWN}"/>`),
+	// A grove: three pines of different heights.
 	grove: S(`
-		<path d="M3 52h34" stroke="${BROWN}"/>
-		<path d="M13 52V36M27 52V30" stroke="${BROWN}"/>
-		<path d="M13 14l-8 14h5l-6 9h18l-6-9h5z" stroke="${PINE}"/>
-		<circle cx="27" cy="21" r="9" stroke="${GREEN}"/>`),
+		<path d="M10 28l-6 14h12z" stroke="${PINE}"/>
+		<path d="M10 42v10" stroke="${BROWN}"/>
+		<path d="M20 18l-7 20h14z" stroke="${PINE}"/>
+		<path d="M20 38v14" stroke="${BROWN}"/>
+		<path d="M31 30l-5.5 12h11z" stroke="${PINE}"/>
+		<path d="M31 42v10" stroke="${BROWN}"/>
+		<path d="M3 52h34" stroke="${BROWN}"/>`),
 };
 
 /** A data: URL for a status's line-art icon, if there is one. */

@@ -7,9 +7,11 @@ import { UNPLANTED } from './model';
 import { statusActions } from './status';
 
 let iconStyle: IconStyle = 'images';
+let unplantedEmoji = '🌰';
 /** Which icons to draw (set from the settings by the plugin). */
-export function setIconStyle(style: IconStyle): void {
+export function setIconStyle(style: IconStyle, unplanted: string): void {
 	iconStyle = style;
+	unplantedEmoji = unplanted || '🌰';
 }
 
 /**
@@ -17,7 +19,7 @@ export function setIconStyle(style: IconStyle): void {
  * has one), otherwise its vault image; null when there's neither (its emoji is used).
  */
 export function iconUrl(app: App, status: GardenStatus | undefined): string | null {
-	if (!status) return null;
+	if (!status || iconStyle === 'emoji') return null;
 	if (iconStyle === 'lineArt') {
 		const art = lineArtUrl(status.id);
 		if (art) return art;
@@ -41,8 +43,16 @@ export function statusIcon(
 	const wrap = parent.createSpan({ cls: 'pg-icon ' + cls });
 	wrap.style.setProperty('--pg-icon-size', `${size}px`);
 	if (status === UNPLANTED || !status) {
-		wrap.addClass('pg-icon-soil');
-		wrap.createSpan({ cls: 'pg-soil' });
+		// Unplanted: line-art seed in soil, the unplanted emoji, or a little CSS mound of soil.
+		const art = iconStyle === 'lineArt' ? lineArtUrl(UNPLANTED) : null;
+		if (art) wrap.createEl('img', { attr: { src: art, alt: 'Unplanted', draggable: 'false' } });
+		else if (iconStyle === 'emoji') {
+			wrap.addClass('pg-icon-emoji');
+			wrap.setText(unplantedEmoji);
+		} else {
+			wrap.addClass('pg-icon-soil');
+			wrap.createSpan({ cls: 'pg-soil' });
+		}
 		return wrap;
 	}
 	const url = iconUrl(app, status);

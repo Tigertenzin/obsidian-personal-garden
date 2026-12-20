@@ -116,9 +116,15 @@ export class GardenSettingTab extends PluginSettingTab {
 				.onChange(async (v) => { s.tilt = v as Tilt; await this.save(); }));
 		new Setting(el)
 			.setName('Icons')
-			.setDesc('Each status’s own image (set below; its emoji when there’s none), or the built-in line drawings.')
-			.addDropdown((d) => d.addOptions({ images: 'My images', lineArt: 'Line art' }).setValue(s.iconStyle)
+			.setDesc('Each status’s own image (set below; its emoji when there’s none), the built-in line drawings, or each status’s emoji.')
+			.addDropdown((d) => d.addOptions({ images: 'My images', lineArt: 'Line art', emoji: 'Emoji' }).setValue(s.iconStyle)
 				.onChange(async (v) => { s.iconStyle = v as IconStyle; await this.save(true); }));
+		if (s.iconStyle === 'emoji') {
+			new Setting(el)
+				.setName('Unplanted emoji')
+				.setDesc('Shown for notes in watched folders that have no status yet.')
+				.addText((t) => { t.inputEl.addClass('pg-emoji-input'); t.setValue(s.unplantedEmoji).onChange(async (v) => { s.unplantedEmoji = v.trim(); await this.save(); }); });
+		}
 		new Setting(el)
 			.setName('Grass ground')
 			.setDesc('Draw a checkered grass ground under the plants.')

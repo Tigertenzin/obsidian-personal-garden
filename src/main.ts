@@ -19,7 +19,7 @@ export default class PersonalGardenPlugin extends Plugin {
 
 	async onload(): Promise<void> {
 		this.settings = withDefaults(await this.loadData());
-		setIconStyle(this.settings.iconStyle);
+		setIconStyle(this.settings.iconStyle, this.settings.unplantedEmoji);
 		this.index = new GardenIndex(this.app, () => this.settings);
 		this.planter = new AutoPlanter(this);
 
@@ -65,7 +65,7 @@ export default class PersonalGardenPlugin extends Plugin {
 
 	async saveSettings(): Promise<void> {
 		await this.saveData(this.settings);
-		setIconStyle(this.settings.iconStyle);
+		setIconStyle(this.settings.iconStyle, this.settings.unplantedEmoji);
 		this.index.invalidate();
 		this.updateStatusBar();
 	}

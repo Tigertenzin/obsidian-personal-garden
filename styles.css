@@ -627,3 +627,9 @@ body {
 	width: 16px;
 	height: 16px;
 }
+
+/* Emoji are as wide as they are tall: draw them smaller in the garden so neighbours don't pile up. */
+.pg-sprite .pg-icon-emoji {
+	font-size: calc(var(--pg-icon-size) * 0.6);
+	align-items: flex-end;
+}

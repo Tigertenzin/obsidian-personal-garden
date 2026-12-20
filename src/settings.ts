@@ -32,8 +32,8 @@ export interface WatchedFolder {
 
 export type Arrangement = 'random' | 'status' | 'folder' | 'modified' | 'created';
 export type Tilt = 'isometric' | 'flat';
-/** images: each status's own image (or emoji); lineArt: the built-in line drawings. */
-export type IconStyle = 'images' | 'lineArt';
+/** images: each status's own image (or emoji); lineArt: the built-in line drawings; emoji: each status's emoji. */
+export type IconStyle = 'images' | 'lineArt' | 'emoji';
 
 export interface GardenSettings {
 	statuses: GardenStatus[];
@@ -53,6 +53,8 @@ export interface GardenSettings {
 	/** Draw a checkered grass ground under the garden. */
 	showGround: boolean;
 	iconStyle: IconStyle;
+	/** Emoji for notes in watched folders without a status, when Icons is "Emoji". */
+	unplantedEmoji: string;
 	/** How many notes the sidebar's "to tend" list shows. */
 	sidebarTendCount: number;
 	/** Show the current note's status in the status bar. */
@@ -119,6 +121,7 @@ export const DEFAULT_SETTINGS: GardenSettings = {
 	showUnplanted: false,
 	showGround: false,
 	iconStyle: 'images',
+	unplantedEmoji: '🌰',
 	sidebarTendCount: 8,
 	statusBar: true,
 };
