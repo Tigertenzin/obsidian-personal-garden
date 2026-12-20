@@ -5,7 +5,7 @@ An Obsidian plugin for tending a **private digital garden**: every note can carr
 and helps you grow the ones that need work. It isn't for publishing a website. It's for keeping
 track of the thoughts in your vault that still need developing.
 
-> **Status:** 0.1.0, first beta. Install with [BRAT](https://github.com/TfTHacker/obsidian42-brat):
+> **Status:** 0.1.1, beta. Install with [BRAT](https://github.com/TfTHacker/obsidian42-brat):
 > *Add beta plugin* → `Tigertenzin/obsidian-personal-garden`.
 
 ## Growth stages
@@ -24,8 +24,9 @@ Statuses are ordinary tags in a note's frontmatter `tags`. The defaults:
 | Grove | `garden/Grove🦉` | Overview and navigation notes (not drawn in the garden by default) |
 
 Matching ignores case and emoji, so `#garden/sapling` counts as a sapling too. Names, tags,
-images, emoji and the growth path (Sapling → Sprout → Thriving, Pruning → Thriving) are all
-editable in settings. Each status can use an image from your vault (pixel art is drawn crisp);
+images, emoji and where each stage can move on to are all editable in settings. Defaults:
+Sapling → Sprout → Thriving; Pruning can be *revised* into Sapling, Sprout or Thriving; Withered
+can be *revived* as a Sapling or sent to Pruning. Each status can use an image from your vault (pixel art is drawn crisp);
 without one, its emoji is used.
 
 ## Features
@@ -46,9 +47,17 @@ without one, its emoji is used.
   turn to stone, put in the toolbox, or any other status. Also direct commands for each, the
   status bar item, and the file explorer's right-click menu (works on several notes at once).
 - **Watched folders**: notes in these folders should always have a status. New notes there (and
-  notes moved in) are planted automatically after a short delay, so templates finish first and a
-  status a template sets is kept. *Find notes missing a garden status* lists the ones without, to
-  plant in bulk.
+  notes moved in) are planted automatically; *Find notes missing a garden status* lists the ones
+  without, to plant in bulk. Existing notes are never planted on their own. How it works (no
+  polling, only Obsidian's vault events):
+  - creating a note starts a short timer (2.5 s by default); every edit to the note restarts it,
+    so the status is added only once the note has been quiet, after any template has finished.
+    A status the template sets is kept;
+  - after planting, the note is watched for a minute: if a late template rewrites the
+    frontmatter and drops the status, it's planted again;
+  - at startup, notes created while Obsidian was closed (synced from a phone, say) are planted:
+    watched-folder notes without a status created since Obsidian last ran on that device. More
+    than 50 at once (a restored backup, a new device) are only reported, not planted.
 - **Tending**: *Tend a random sapling* and *Tend the longest-untouched sapling* open one for you.
 - **Code block**: put a small garden in any note:
 

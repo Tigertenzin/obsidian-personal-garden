@@ -129,9 +129,9 @@ export function statusActions(current: GardenStatus | undefined, statuses: Garde
 	const out: StatusAction[] = [];
 	const used = new Set<string>();
 	if (current) used.add(current.id);
-	const grow = current?.growsInto ? statuses.find((s) => s.id === current.growsInto) : undefined;
-	if (grow && !used.has(grow.id)) {
-		out.push({ label: `Grow → ${grow.name} ${grow.emoji}`, status: grow, kind: 'grow' });
+	for (const grow of growTargets(current, statuses)) {
+		if (!current || used.has(grow.id)) continue;
+		out.push({ label: `${current.growLabel || 'Grow'} → ${grow.name} ${grow.emoji}`, status: grow, kind: 'grow' });
 		used.add(grow.id);
 	}
 	for (const id of PRIMARY_ACTION_IDS) {
@@ -150,9 +150,13 @@ export function statusActions(current: GardenStatus | undefined, statuses: Garde
 	return out;
 }
 
-/** The status the "Grow" command moves `current` to. A note without a status is planted as the first status. */
-export function growTarget(current: GardenStatus | undefined, statuses: GardenStatus[]): GardenStatus | undefined {
-	if (!current) return statuses[0];
-	if (!current.growsInto) return undefined;
-	return statuses.find((s) => s.id === current.growsInto);
+/**
+ * Where the "Grow" command can take `current` (first = the usual next stage). A note without a
+ * status can be planted as the first status.
+ */
+export function growTargets(current: GardenStatus | undefined, statuses: GardenStatus[]): GardenStatus[] {
+	if (!current) return statuses.slice(0, 1);
+	return current.growsInto
+		.map((id) => statuses.find((s) => s.id === id))
+		.filter((s): s is GardenStatus => !!s && s.id !== current.id);
 }

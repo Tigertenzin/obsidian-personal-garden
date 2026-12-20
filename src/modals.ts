@@ -9,11 +9,12 @@ import { openNote, relativeTime, statusIcon } from './ui';
 export class StatusModal extends SuggestModal<StatusAction> {
 	private actions: StatusAction[];
 
-	constructor(app: App, private plugin: PersonalGardenPlugin, private files: TFile[]) {
+	/** `onlyGrow`: offer just the next stages (the Grow command, when there are several). */
+	constructor(app: App, private plugin: PersonalGardenPlugin, private files: TFile[], onlyGrow = false) {
 		super(app);
 		const current = files.length === 1 ? plugin.index.statusOf(files[0]) : undefined;
 		this.actions = statusActions(current, plugin.settings.statuses)
-			.filter((a) => files.length === 1 || a.kind !== 'remove');
+			.filter((a) => (files.length === 1 || a.kind !== 'remove') && (!onlyGrow || a.kind === 'grow'));
 		if (files.length === 1 && !current) {
 			// No status yet: offer planting it (as its watched folder's status, or the first status) first.
 			const rule = watchedFolderFor(files[0].path, plugin.settings.watchedFolders);
@@ -25,7 +26,9 @@ export class StatusModal extends SuggestModal<StatusAction> {
 		}
 		const name = files.length === 1 ? files[0].basename : `${files.length} notes`;
 		const now = current ? `${current.name} ${current.emoji}` : 'no status';
-		this.setPlaceholder(`${name} (${now}): grow, wither, prune…`);
+		this.setPlaceholder(onlyGrow
+			? `${name} (${now}): ${(current?.growLabel || 'grow').toLowerCase()} into…`
+			: `${name} (${now}): grow, wither, prune…`);
 		this.setInstructions([
 			{ command: '↑↓', purpose: 'to navigate' },
 			{ command: '↵', purpose: 'to set' },

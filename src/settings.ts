@@ -13,8 +13,10 @@ export interface GardenStatus {
 	icon: string;
 	/** Relative size of the sprite in the garden (1 = normal). */
 	scale: number;
-	/** What the "Grow" action turns this status into (a status id), or "" when it doesn't grow. */
-	growsInto: string;
+	/** The statuses the "Grow" action can move this one to (status ids, first = the usual next stage). Empty = doesn't grow. */
+	growsInto: string[];
+	/** What moving on from this status is called in menus, e.g. "Grow", "Revise", "Revive". */
+	growLabel: string;
 	/** Label of the action that sets this status, e.g. "Wither". */
 	verb: string;
 	description: string;
@@ -57,42 +59,42 @@ const ICONS = '09 - Utilities/obsidian stuff/garden icons/';
 export const DEFAULT_STATUSES: GardenStatus[] = [
 	{
 		id: 'sapling', name: 'Sapling', tag: 'garden/Sapling🌱', emoji: '🌱', icon: ICONS + '1-sapling.png', scale: 1,
-		growsInto: 'sprout', verb: 'Plant as sapling', showInGarden: true,
+		growsInto: ['sprout'], growLabel: 'Grow', verb: 'Plant as sapling', showInGarden: true,
 		description: 'A fledgling idea. Usually unlinked and/or with no content, just a title.',
 	},
 	{
 		id: 'sprout', name: 'Sprout', tag: 'garden/Sprout🌷', emoji: '🌷', icon: ICONS + '2-sprout.png', scale: 1,
-		growsInto: 'thriving', verb: 'Sprout', showInGarden: true,
+		growsInto: ['thriving'], growLabel: 'Grow', verb: 'Sprout', showInGarden: true,
 		description: 'Almost ready: the idea is cohesive as it is, but it can be expanded upon.',
 	},
 	{
 		id: 'thriving', name: 'Thriving', tag: 'garden/Thriving🌺', emoji: '🌺', icon: ICONS + '3-thriving.png', scale: 1,
-		growsInto: '', verb: 'Bloom (thriving)', showInGarden: true,
+		growsInto: [], growLabel: 'Grow', verb: 'Bloom (thriving)', showInGarden: true,
 		description: 'A blooming permanent note.',
 	},
 	{
 		id: 'withered', name: 'Withered', tag: 'garden/Withered🥀', emoji: '🥀', icon: ICONS + '6-withered.png', scale: 1,
-		growsInto: '', verb: 'Wither', showInGarden: true,
+		growsInto: ['sapling', 'pruning'], growLabel: 'Revive', verb: 'Wither', showInGarden: true,
 		description: 'Replaced with something else or no longer makes sense. Kept for the history of our thoughts.',
 	},
 	{
 		id: 'pruning', name: 'Pruning', tag: 'garden/Pruning🔪', emoji: '🔪', icon: ICONS + '7-pruning.png', scale: 0.8,
-		growsInto: 'thriving', verb: 'Mark for pruning', showInGarden: true,
+		growsInto: ['sapling', 'sprout', 'thriving'], growLabel: 'Revise', verb: 'Mark for pruning', showInGarden: true,
 		description: 'Needs condensing and revising.',
 	},
 	{
 		id: 'stone', name: 'Stone', tag: 'garden/Stone🪨', emoji: '🪨', icon: ICONS + '4-stones.png', scale: 0.8,
-		growsInto: '', verb: 'Turn to stone', showInGarden: true,
+		growsInto: [], growLabel: 'Grow', verb: 'Turn to stone', showInGarden: true,
 		description: 'Exported or extracted from other mediums (e.g. reading highlights). Growth is irrelevant.',
 	},
 	{
 		id: 'toolbox', name: 'Toolbox', tag: 'garden/Toolbox🧰', emoji: '🧰', icon: ICONS + '5-toolbox.png', scale: 0.8,
-		growsInto: '', verb: 'Put in the toolbox', showInGarden: true,
+		growsInto: [], growLabel: 'Grow', verb: 'Put in the toolbox', showInGarden: true,
 		description: 'Changes, but doesn’t "grow": how-tos and tools made or collected.',
 	},
 	{
 		id: 'grove', name: 'Grove', tag: 'garden/Grove🦉', emoji: '🦉', icon: '', scale: 1,
-		growsInto: '', verb: 'Make it a grove', showInGarden: false,
+		growsInto: [], growLabel: 'Grow', verb: 'Make it a grove', showInGarden: false,
 		description: 'Spaces that collate notes from broad ranges, for overviews and navigation.',
 	},
 ];
@@ -114,19 +116,28 @@ export const DEFAULT_SETTINGS: GardenSettings = {
 	statusBar: true,
 };
 
+/** "Grows into" defaults of 0.1.0, when it was a single status. */
+const OLD_GROWS_INTO: Record<string, string> = { sapling: 'sprout', sprout: 'thriving', pruning: 'thriving' };
+
 /** Fills in anything missing from saved settings (new fields in later versions). */
 export function withDefaults(saved: Partial<GardenSettings> | null | undefined): GardenSettings {
 	const s: GardenSettings = { ...structuredClone(DEFAULT_SETTINGS), ...(saved ?? {}) };
 	s.statuses = (s.statuses ?? []).map((st) => {
 		const def = DEFAULT_STATUSES.find((d) => d.id === st.id);
-		return { ...(def ?? blankStatus(st.id)), ...st };
+		const merged = { ...(def ?? blankStatus(st.id)), ...st };
+		// 0.1.0 stored a single status id. A value left at 0.1.0's default takes the new default.
+		const g = merged.growsInto as unknown;
+		if (typeof g === 'string') {
+			merged.growsInto = def && g === (OLD_GROWS_INTO[st.id] ?? '') ? [...def.growsInto] : g ? [g] : [];
+		} else if (!Array.isArray(g)) merged.growsInto = [];
+		return merged;
 	});
 	return s;
 }
 
 export function blankStatus(id: string): GardenStatus {
 	return {
-		id, name: id, tag: 'garden/' + id, emoji: '🌿', icon: '', scale: 1, growsInto: '',
+		id, name: id, tag: 'garden/' + id, emoji: '🌿', icon: '', scale: 1, growsInto: [], growLabel: 'Grow',
 		verb: 'Set to ' + id, description: '', showInGarden: true,
 	};
 }

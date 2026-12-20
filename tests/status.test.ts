@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_STATUSES, withDefaults } from '../src/settings';
 import {
-	frontmatterTags, growTarget, hasExcludedTag, inFolder, normalizeTag, replaceStatusTag, resolveStatus,
+	frontmatterTags, growTargets, hasExcludedTag, inFolder, normalizeTag, replaceStatusTag, resolveStatus,
 	statusActions, statusForTag, watchedFolderFor,
 } from '../src/status';
 
@@ -70,11 +70,21 @@ describe('actions', () => {
 		expect(statusActions(undefined, S).some((x) => x.kind === 'remove')).toBe(false);
 	});
 	it('grow targets follow the stages', () => {
-		expect(growTarget(byId('sapling'), S)?.id).toBe('sprout');
-		expect(growTarget(byId('sprout'), S)?.id).toBe('thriving');
-		expect(growTarget(byId('pruning'), S)?.id).toBe('thriving');
-		expect(growTarget(byId('thriving'), S)).toBeUndefined();
-		expect(growTarget(undefined, S)?.id).toBe('sapling');
+		const ids = (x: { id: string }[]) => x.map((s) => s.id);
+		expect(ids(growTargets(byId('sapling'), S))).toEqual(['sprout']);
+		expect(ids(growTargets(byId('sprout'), S))).toEqual(['thriving']);
+		expect(ids(growTargets(byId('pruning'), S))).toEqual(['sapling', 'sprout', 'thriving']);
+		expect(ids(growTargets(byId('withered'), S))).toEqual(['sapling', 'pruning']);
+		expect(growTargets(byId('thriving'), S)).toEqual([]);
+		expect(ids(growTargets(undefined, S))).toEqual(['sapling']);
+	});
+	it('a status with several next stages offers each, with its own label', () => {
+		const a = statusActions(byId('pruning'), S);
+		expect(a.filter((x) => x.kind === 'grow').map((x) => x.label)).toEqual(
+			['Revise → Sapling 🌱', 'Revise → Sprout 🌷', 'Revise → Thriving 🌺']);
+		const w = statusActions(byId('withered'), S);
+		expect(w.slice(0, 2).map((x) => x.label)).toEqual(['Revive → Sapling 🌱', 'Revive → Pruning 🔪']);
+		expect(w.filter((x) => x.status?.id === 'pruning').length).toBe(1);
 	});
 });
 
@@ -105,6 +115,16 @@ describe('settings', () => {
 		expect(s.statuses[0].name).toBe('Seed');
 		expect(s.statuses[0].tag).toBe('garden/Sapling🌱');
 		expect(s.watchedFolders.length).toBe(2);
+	});
+	it('migrates the old single "grows into" value', () => {
+		const s = withDefaults({ statuses: [
+			{ id: 'sapling', growsInto: 'thriving' }, { id: 'x', growsInto: '' },
+			{ id: 'pruning', growsInto: 'thriving' }, { id: 'withered', growsInto: '' },
+		] as never });
+		expect(s.statuses[0].growsInto).toEqual(['thriving']); // changed by the user: kept
+		expect(s.statuses[1].growsInto).toEqual([]);
+		expect(s.statuses[2].growsInto).toEqual(['sapling', 'sprout', 'thriving']); // old default: new default
+		expect(s.statuses[3].growsInto).toEqual(['sapling', 'pruning']);
 	});
 	it('does not share default objects between loads', () => {
 		const a = withDefaults(null);

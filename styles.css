@@ -520,3 +520,15 @@ body {
 .pg-emoji-input {
 	width: 4em;
 }
+.pg-grow-picks {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 12px;
+	justify-content: flex-end;
+}
+.pg-grow-pick {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	white-space: nowrap;
+}

@@ -69,7 +69,7 @@ export class GardenSidebarView extends ItemView {
 		for (const a of list) {
 			const b = actions.createEl('button', { cls: 'pg-action' + (a.kind === 'grow' ? ' mod-cta' : '') });
 			if (a.status) statusIcon(this.app, b, a.status, 16);
-			b.createSpan({ text: a.kind === 'grow' && status ? `Grow → ${a.status?.name}` : (a.status?.verb ?? a.label) });
+			b.createSpan({ text: a.kind === 'grow' && status ? `${status.growLabel || 'Grow'} → ${a.status?.name}` : (a.status?.verb ?? a.label) });
 			b.addEventListener('click', () => this.plugin.setStatusMany([file], a.status));
 		}
 		const more = actions.createEl('button', { cls: 'pg-action' });

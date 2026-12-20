@@ -63,8 +63,13 @@ export class GardenSettingTab extends PluginSettingTab {
 
 		new Setting(el)
 			.setName('Plant new notes automatically')
-			.setDesc('When a note is created in a watched folder and has no status a few seconds later (templates get to run first), add the folder’s status to its frontmatter.')
+			.setDesc('When a note is created in (or moved into) a watched folder and still has no status once it has been left alone for a moment, add the folder’s status to its frontmatter. Notes created while Obsidian was closed are caught up when it starts.')
 			.addToggle((t) => t.setValue(s.autoPlant).onChange(async (v) => { s.autoPlant = v; await this.save(); }));
+		new Setting(el)
+			.setName('Wait before planting')
+			.setDesc('Seconds a new note must go unchanged before its status is added. Every edit restarts the wait, so a slow template just delays it.')
+			.addSlider((sl) => sl.setLimits(1, 15, 0.5).setValue(s.autoPlantDelayMs / 1000).setDynamicTooltip()
+				.onChange(async (v) => { s.autoPlantDelayMs = v * 1000; await this.save(); }));
 
 		s.watchedFolders.forEach((w, i) => {
 			const row = new Setting(el).setClass('pg-setting-folder');
@@ -128,7 +133,7 @@ export class GardenSettingTab extends PluginSettingTab {
 			.addToggle((t) => t.setValue(s.statusBar).onChange(async (v) => { s.statusBar = v; await this.save(); }));
 
 		new Setting(el).setName('Statuses').setHeading()
-			.setDesc('The growth stages, in order. “Grows into” is where the Grow command takes a note. The tag is what gets written to frontmatter; matching ignores case and emoji, so “garden/sapling” also counts as a sapling.');
+			.setDesc('The growth stages, in order. “Moves on to” is where the Grow command can take a note. The tag is what gets written to frontmatter; matching ignores case and emoji, so “garden/sapling” also counts as a sapling.');
 		s.statuses.forEach((st, i) => {
 			const box = el.createDiv({ cls: 'pg-setting-status' });
 			const head = new Setting(box).setName(`${st.emoji} ${st.name}`);
@@ -154,12 +159,24 @@ export class GardenSettingTab extends PluginSettingTab {
 				})
 				.addSlider((sl) => sl.setLimits(0.4, 1.6, 0.1).setValue(st.scale).setDynamicTooltip()
 					.onChange(async (v) => { st.scale = v; await this.save(); }));
-			new Setting(box).setName('Grows into')
-				.addDropdown((d) => {
-					d.addOption('', '— doesn’t grow —');
-					for (const o of s.statuses) if (o.id !== st.id) d.addOption(o.id, `${o.emoji} ${o.name}`);
-					d.setValue(st.growsInto).onChange(async (v) => { st.growsInto = v; await this.save(); });
+			const grows = new Setting(box).setName('Moves on to')
+				.setDesc('The stages Grow can take a note to, in order (the first is the usual next stage). None = it doesn’t grow.');
+			const picks = grows.controlEl.createDiv({ cls: 'pg-grow-picks' });
+			for (const o of s.statuses) {
+				if (o.id === st.id) continue;
+				const label = picks.createEl('label', { cls: 'pg-grow-pick' });
+				const cb = label.createEl('input', { type: 'checkbox' });
+				cb.checked = st.growsInto.includes(o.id);
+				label.appendText(` ${o.emoji} ${o.name}`);
+				cb.addEventListener('change', async () => {
+					st.growsInto = cb.checked
+						? s.statuses.map((x) => x.id).filter((id) => id === o.id || st.growsInto.includes(id))
+						: st.growsInto.filter((id) => id !== o.id);
+					await this.save();
 				});
+			}
+			new Setting(box).setName('Moving on is called').setDesc('E.g. Grow, Revise, Revive: shown as “Revise → Sprout”.')
+				.addText((t) => t.setValue(st.growLabel).onChange(async (v) => { st.growLabel = v.trim() || 'Grow'; await this.save(); }));
 			new Setting(box).setName('Action label').setDesc('What the change-status menu calls setting this status.')
 				.addText((t) => t.setValue(st.verb).onChange(async (v) => { st.verb = v; await this.save(); }));
 			new Setting(box).setName('Description')

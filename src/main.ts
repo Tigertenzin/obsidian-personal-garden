@@ -7,18 +7,20 @@ import { GardenSidebarView, SIDEBAR_VIEW } from './views/SidebarView';
 import { confirm, StatusModal, UnplantedModal } from './modals';
 import { GardenSettingTab } from './settingsTab';
 import { GardenBlock } from './codeblock';
+import { AutoPlanter } from './planter';
 import { addStatusItems, openNote, statusIcon } from './ui';
-import { growTarget, inAnyFolder, watchedFolderFor } from './status';
+import { growTargets, watchedFolderFor } from './status';
 
 export default class PersonalGardenPlugin extends Plugin {
 	settings!: GardenSettings;
 	index!: GardenIndex;
 	private statusBarEl: HTMLElement | null = null;
-	private pendingPlants = new Map<string, number>();
+	private planter!: AutoPlanter;
 
 	async onload(): Promise<void> {
 		this.settings = withDefaults(await this.loadData());
 		this.index = new GardenIndex(this.app, () => this.settings);
+		this.planter = new AutoPlanter(this);
 
 		this.registerView(GARDEN_VIEW, (leaf) => new GardenView(leaf, this));
 		this.registerView(SIDEBAR_VIEW, (leaf) => new GardenSidebarView(leaf, this));
@@ -40,18 +42,24 @@ export default class PersonalGardenPlugin extends Plugin {
 		this.registerEvent(this.app.vault.on('delete', inval));
 		this.registerEvent(this.app.vault.on('rename', inval));
 
-		// Auto-planting. Registered after the layout is ready, since "create" also fires for every file while the vault loads.
+		// Auto-planting (see planter.ts). Registered after the layout is ready, since "create"
+		// also fires for every file while the vault loads.
 		this.app.workspace.onLayoutReady(() => {
-			this.registerEvent(this.app.vault.on('create', (f) => this.onCreate(f)));
+			this.registerEvent(this.app.vault.on('create', (f) => this.planter.noteNew(f)));
+			this.registerEvent(this.app.vault.on('modify', (f) => this.planter.noteModified(f)));
+			this.registerEvent(this.app.vault.on('delete', (f) => this.planter.noteDeleted(f)));
 			// Notes moved into a watched folder count as new there too.
 			this.registerEvent(this.app.vault.on('rename', (f, oldPath) => {
-				if (f instanceof TFile && !watchedFolderFor(oldPath, this.settings.watchedFolders)) this.onCreate(f);
+				if (!watchedFolderFor(oldPath, this.settings.watchedFolders)) this.planter.noteNew(f);
 			}));
+			// Notes created while Obsidian was closed: give sync and the metadata cache a moment first.
+			window.setTimeout(() => void this.planter.catchUp(), 5000);
+			this.registerInterval(window.setInterval(() => this.planter.markSeen(), 60_000));
 		});
 	}
 
 	onunload(): void {
-		for (const t of this.pendingPlants.values()) window.clearTimeout(t);
+		this.planter.unload();
 	}
 
 	async saveSettings(): Promise<void> {
@@ -60,8 +68,8 @@ export default class PersonalGardenPlugin extends Plugin {
 		this.updateStatusBar();
 	}
 
-	notify(msg: string): void {
-		new Notice(msg, 4000);
+	notify(msg: string, ms = 4000): void {
+		new Notice(msg, ms);
 	}
 
 	// ---- statuses ---------------------------------------------------------------------------
@@ -83,26 +91,6 @@ export default class PersonalGardenPlugin extends Plugin {
 		const name = files.length === 1 ? `“${files[0].basename}”` : `${files.length - failed} notes`;
 		this.notify(`${name} → ${what}${failed ? ` (${failed} failed, see the console)` : ''}`);
 		this.updateStatusBar();
-	}
-
-	private onCreate(f: TAbstractFile): void {
-		if (!this.settings.autoPlant || !(f instanceof TFile) || f.extension !== 'md') return;
-		if (!watchedFolderFor(f.path, this.settings.watchedFolders)) return;
-		if (inAnyFolder(f.path, this.settings.excludedFolders)) return;
-		const prev = this.pendingPlants.get(f.path);
-		if (prev) window.clearTimeout(prev);
-		const timer = window.setTimeout(async () => {
-			this.pendingPlants.delete(f.path);
-			// The note may have been deleted or moved out in the meantime.
-			if (!this.app.vault.getAbstractFileByPath(f.path)) return;
-			try {
-				const planted = await this.index.plantIfMissing(f);
-				if (planted) this.notify(`Planted “${f.basename}” as ${planted.emoji} ${planted.name}`);
-			} catch (e) {
-				console.error('Personal Garden: could not plant', f.path, e);
-			}
-		}, Math.max(0, this.settings.autoPlantDelayMs));
-		this.pendingPlants.set(f.path, timer);
 	}
 
 	// ---- views ------------------------------------------------------------------------------
@@ -157,19 +145,23 @@ export default class PersonalGardenPlugin extends Plugin {
 		});
 		this.addCommand({
 			id: 'grow',
-			name: 'Grow current note one stage',
+			name: 'Grow current note one stage (or revise/revive)',
 			checkCallback: (checking) => {
 				const f = this.activeNote();
 				if (!f) return false;
 				if (!checking) {
 					const current = this.index.statusOf(f);
-					let target = growTarget(current, this.settings.statuses);
 					if (!current) {
+						// No status yet: plant it as its watched folder's status (or the first one).
 						const rule = watchedFolderFor(f.path, this.settings.watchedFolders);
-						target = this.index.statusById(rule?.status ?? '') ?? target;
+						const plant = this.index.statusById(rule?.status ?? '') ?? growTargets(undefined, this.settings.statuses)[0];
+						if (plant) void this.setStatusMany([f], plant);
+					} else {
+						const targets = growTargets(current, this.settings.statuses);
+						if (!targets.length) this.notify(`${current.name} ${current.emoji} doesn’t grow any further.`);
+						else if (targets.length === 1) void this.setStatusMany([f], targets[0]);
+						else new StatusModal(this.app, this, [f], true).open();
 					}
-					if (!target) this.notify(`${current?.name ?? 'This note'} ${current?.emoji ?? ''} doesn’t grow any further.`);
-					else void this.setStatusMany([f], target);
 				}
 				return true;
 			},
