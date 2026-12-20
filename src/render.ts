@@ -2,7 +2,7 @@
 import { Menu, TFile } from 'obsidian';
 import type PersonalGardenPlugin from './main';
 import type { Arrangement, Tilt } from './settings';
-import { arrange, diamondLayout, GardenNote, nearestPoint, UNPLANTED } from './model';
+import { arrange, gardenLayout, GardenNote, nearestPoint, SPRITE_HEADROOM, UNPLANTED } from './model';
 import { addStatusItems, openNote, statusIcon } from './ui';
 
 export interface GardenDrawOptions {
@@ -13,8 +13,10 @@ export interface GardenDrawOptions {
 	arrangement: Arrangement;
 	tilt: Tilt;
 	seed: number;
-	/** Tile width in px. */
-	tileW: number;
+	/** Icon (sprite) size in px. */
+	iconSize: number;
+	/** Tile width = icon size × spacing. */
+	spacing: number;
 	/** Draw the grass ground tiles. */
 	ground: boolean;
 	/** Source id for hover previews (the view type). */
@@ -22,7 +24,6 @@ export interface GardenDrawOptions {
 	hoverParent: unknown;
 }
 
-const PAD_TOP = 1.4; // room above the top tile for the tallest sprite, in tile widths
 
 /** Renders the garden into `el` (emptied first). Returns the drawn element. */
 export function drawGarden(plugin: PersonalGardenPlugin, el: HTMLElement, o: GardenDrawOptions): HTMLElement {
@@ -30,11 +31,13 @@ export function drawGarden(plugin: PersonalGardenPlugin, el: HTMLElement, o: Gar
 	const app = plugin.app;
 	const statuses = plugin.settings.statuses;
 	const ordered = arrange(o.notes, o.arrangement, statuses, o.seed);
-	const aspect = o.tilt === 'flat' ? 1 : 0.5;
-	const layout = diamondLayout(ordered.length, o.tileW, aspect);
-	const padTop = Math.round(o.tileW * PAD_TOP);
+	const tileW = Math.max(4, o.iconSize * o.spacing);
+	const layout = gardenLayout(ordered.length, tileW, o.tilt);
+	const padTop = Math.round(o.iconSize * SPRITE_HEADROOM);
+	// Where a sprite's base sits in its tile: just below the centre of a diamond, near the bottom of a square.
+	const baseAt = o.tilt === 'square' ? 0.82 : 0.62;
 
-	const field = el.createDiv({ cls: 'pg-field' + (o.tilt === 'flat' ? ' is-flat' : ' is-iso') });
+	const field = el.createDiv({ cls: 'pg-field is-' + o.tilt });
 	field.style.width = `${layout.width}px`;
 	field.style.height = `${layout.height + padTop}px`;
 	field.style.setProperty('--pg-tile-w', `${layout.tileW}px`);
@@ -44,7 +47,7 @@ export function drawGarden(plugin: PersonalGardenPlugin, el: HTMLElement, o: Gar
 	if (o.ground) {
 		const ground = field.createDiv({ cls: 'pg-ground' });
 		for (const cell of layout.cells) {
-			const t = ground.createDiv({ cls: 'pg-tile' + ((cell.row + cell.col) % 2 ? ' is-alt' : '') });
+			const t = ground.createDiv({ cls: 'pg-tile' + ((cell.row + cell.col) % 2 ? ' is-alt' : '') + (o.tilt === 'square' ? ' is-square' : '') });
 			t.style.left = `${cell.x}px`;
 			t.style.top = `${cell.y + padTop}px`;
 		}
@@ -54,7 +57,7 @@ export function drawGarden(plugin: PersonalGardenPlugin, el: HTMLElement, o: Gar
 	// a tile apart), so the box on top often wasn't the plant under the cursor. Instead the field
 	// finds the sprite whose visible centre is nearest the pointer, which gives every point
 	// exactly one note, with no gaps or flicker, in any direction (and works for taps too).
-	const spriteH = o.tileW * 1.0;
+	const spriteH = o.iconSize;
 	const sprites: { note: GardenNote; el: HTMLElement; status: string; x: number; y: number; top: number }[] = [];
 	ordered.forEach((note, i) => {
 		const cell = layout.cells[i];
@@ -63,7 +66,7 @@ export function drawGarden(plugin: PersonalGardenPlugin, el: HTMLElement, o: Gar
 		const scale = status === UNPLANTED ? 0.55 : (status?.scale ?? 1);
 		const h = Math.max(6, Math.round(spriteH * scale));
 		// The sprite's base sits a little below its cell's centre, so it looks planted.
-		const top = cell.y + padTop + layout.tileH * 0.62 - h;
+		const top = cell.y + padTop + layout.tileH * baseAt - h;
 		a.style.left = `${cell.x}px`;
 		a.style.width = `${layout.tileW}px`;
 		a.style.height = `${h}px`;
@@ -79,12 +82,14 @@ export function drawGarden(plugin: PersonalGardenPlugin, el: HTMLElement, o: Gar
 	const tip = field.createDiv({ cls: 'pg-tip' });
 	const tipName = tip.createDiv({ cls: 'pg-tip-name' });
 	const tipMeta = tip.createDiv({ cls: 'pg-tip-meta' });
-	const reach = Math.max(layout.tileW * 0.75, 12);
+	const reach = Math.max(layout.tileW * 0.75, o.iconSize * 0.5, 12);
 	let hovered = -1;
 
 	const pick = (evt: MouseEvent): number => {
+		// Field coordinates, also while it's scaled by a zoom gesture (transform).
 		const r = field.getBoundingClientRect();
-		return nearestPoint(sprites, evt.clientX - r.left, evt.clientY - r.top, reach);
+		const k = field.offsetWidth / (r.width || 1);
+		return nearestPoint(sprites, (evt.clientX - r.left) * k, (evt.clientY - r.top) * k, reach);
 	};
 	const setHover = (i: number, evt?: MouseEvent) => {
 		if (i === hovered) return;
@@ -149,10 +154,4 @@ export function drawGarden(plugin: PersonalGardenPlugin, el: HTMLElement, o: Gar
 		menu.showAtMouseEvent(evt);
 	});
 	return field;
-}
-
-/** A tile width that fits `count` notes in `width` px, between min and max. */
-export function fitTileWidth(count: number, width: number, min = 14, max = 44): number {
-	const side = Math.max(1, Math.ceil(Math.sqrt(Math.max(count, 1))));
-	return Math.max(min, Math.min(max, Math.floor((width - 32) / side)));
 }

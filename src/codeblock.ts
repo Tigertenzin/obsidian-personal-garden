@@ -10,9 +10,9 @@
 //   ```
 import { debounce, MarkdownRenderChild } from 'obsidian';
 import type PersonalGardenPlugin from './main';
-import { countByStatus, EMPTY_FILTER, GardenFilter, matchesFilter } from './model';
+import { countByStatus, EMPTY_FILTER, fitIconSize, GardenFilter, matchesFilter } from './model';
 import { parseBlock } from './blockOptions';
-import { drawGarden, fitTileWidth } from './render';
+import { drawGarden } from './render';
 import { statusIcon } from './ui';
 
 export class GardenBlock extends MarkdownRenderChild {
@@ -35,7 +35,7 @@ export class GardenBlock extends MarkdownRenderChild {
 		el.addClass('pg-block');
 		const settings = this.plugin.settings;
 		const o = parseBlock(this.source, settings.statuses);
-		const filter: GardenFilter = { ...EMPTY_FILTER, statuses: o.statuses, folder: o.folder, tag: o.tag };
+		const filter: GardenFilter = { ...EMPTY_FILTER, statuses: o.statuses, folders: o.folder ? [o.folder] : [], tags: o.tag ? [o.tag] : [] };
 		const shown = new Set(o.statuses.length ? o.statuses : settings.statuses.filter((s) => s.showInGarden).map((s) => s.id));
 		const notes = this.plugin.index.notes().filter((n) => shown.has(n.status) && matchesFilter(n, filter));
 		const box = el.createDiv({ cls: 'pg-garden' });
@@ -50,7 +50,8 @@ export class GardenBlock extends MarkdownRenderChild {
 				tilt: settings.tilt,
 				ground: settings.showGround,
 				seed: this.seed,
-				tileW: o.size || fitTileWidth(notes.length, width, 10, 36),
+				iconSize: o.size || fitIconSize(notes.length, width, 1e6, settings.tilt, settings.spacing, 36, 8),
+				spacing: settings.spacing,
 				hoverSource: 'preview',
 				hoverParent: this,
 			});

@@ -1,5 +1,5 @@
 // Garden notes, filtering, sorting and the diamond layout. Pure (no Obsidian imports).
-import type { Arrangement, GardenStatus } from './settings';
+import type { Arrangement, GardenStatus, Tilt } from './settings';
 import { inFolder, normalizeTag } from './status';
 
 /** Pseudo status id for notes in a watched folder that have no status yet. */
@@ -25,26 +25,37 @@ export interface GardenFilter {
 	query: string;
 	/** Status ids to include; empty = all. */
 	statuses: string[];
-	/** Folder (with subfolders); "" = all. */
-	folder: string;
-	/** Tag (or parent tag), without "#"; "" = all. */
-	tag: string;
+	/** Folders (each with its subfolders); a note in any of them matches. Empty = all. */
+	folders: string[];
+	/** Tags (each with its nested tags), without "#"; a note with any of them matches. Empty = all. */
+	tags: string[];
 }
 
-export const EMPTY_FILTER: GardenFilter = { query: '', statuses: [], folder: '', tag: '' };
+export const EMPTY_FILTER: GardenFilter = { query: '', statuses: [], folders: [], tags: [] };
+
+/** Fills in a filter saved by an older version (single folder/tag) or partly. */
+export function normalizeFilter(f: Partial<GardenFilter> & { folder?: string; tag?: string } | null | undefined): GardenFilter {
+	const out: GardenFilter = { ...EMPTY_FILTER, statuses: [], folders: [], tags: [] };
+	if (!f) return out;
+	out.query = typeof f.query === 'string' ? f.query : '';
+	out.statuses = Array.isArray(f.statuses) ? [...f.statuses] : [];
+	out.folders = Array.isArray(f.folders) ? [...f.folders] : f.folder ? [f.folder] : [];
+	out.tags = Array.isArray(f.tags) ? [...f.tags] : f.tag ? [f.tag] : [];
+	return out;
+}
 
 export function isEmptyFilter(f: GardenFilter): boolean {
-	return !f.query.trim() && !f.statuses.length && !f.folder && !f.tag;
+	return !f.query.trim() && !f.statuses.length && !f.folders.length && !f.tags.length;
 }
 
 export function matchesFilter(n: GardenNote, f: GardenFilter): boolean {
 	if (f.statuses.length && !f.statuses.includes(n.status)) return false;
-	if (f.folder && !inFolder(n.path, f.folder)) return false;
-	if (f.tag) {
-		const want = normalizeTag(f.tag);
+	if (f.folders.length && !f.folders.some((folder) => inFolder(n.path, folder))) return false;
+	if (f.tags.length) {
+		const wants = f.tags.map(normalizeTag);
 		if (!n.tags.some((t) => {
 			const nt = normalizeTag(t);
-			return nt === want || nt.startsWith(want + '/');
+			return wants.some((want) => nt === want || nt.startsWith(want + '/'));
 		})) return false;
 	}
 	const q = f.query.trim().toLowerCase();
@@ -147,6 +158,40 @@ export function diamondLayout(count: number, tileW: number, aspect: number): Dia
 		cells.push(...diag);
 	}
 	return { side, tileW, tileH, width: side * tileW, height: side * tileH, cells };
+}
+
+/** Tile height / width for each shape. */
+export function shapeAspect(shape: Tilt): number {
+	return shape === 'isometric' ? 0.5 : 1;
+}
+
+/**
+ * The garden's layout for a shape: a diamond (isometric or flat, a square grid turned 45°), or
+ * a plain square grid filled row by row.
+ */
+export function gardenLayout(count: number, tileW: number, shape: Tilt): DiamondLayout {
+	if (shape !== 'square') return diamondLayout(count, tileW, shapeAspect(shape));
+	const side = Math.max(1, Math.ceil(Math.sqrt(Math.max(count, 1))));
+	const cells: Cell[] = [];
+	for (let row = 0; row < side; row++) {
+		for (let col = 0; col < side; col++) cells.push({ row, col, x: col * tileW, y: row * tileW });
+	}
+	return { side, tileW, tileH: tileW, width: side * tileW, height: side * tileW, cells };
+}
+
+/** Extra room above the top row for the tallest sprite, in icon sizes. */
+export const SPRITE_HEADROOM = 1.4;
+
+/**
+ * The icon size (px) at which `count` notes fill a box of w × h with the given shape and spacing
+ * (tile width = icon size × spacing), capped at `max`.
+ */
+export function fitIconSize(count: number, w: number, h: number, shape: Tilt, spacing: number, max = 48, min = 6): number {
+	const side = Math.max(1, Math.ceil(Math.sqrt(Math.max(count, 1))));
+	const aspect = shapeAspect(shape);
+	const byWidth = (w - 32) / (side * spacing);
+	const byHeight = (h - 24) / (side * spacing * aspect + SPRITE_HEADROOM);
+	return Math.max(min, Math.min(max, Math.floor(Math.min(byWidth, byHeight))));
 }
 
 /** Counts notes per status id. */

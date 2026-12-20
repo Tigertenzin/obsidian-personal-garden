@@ -43,9 +43,16 @@ mound of soil for unplanted notes, all drawn for this plugin), or each status's 
   status. Hovering picks the plant nearest the pointer, so moving in any direction (diagonally
   too, with a trackpad on an iPad) never lands between plants or flickers; taps work the same way.
   Arrange scattered, by status, folder or date; reshuffle; zoom.
-- **Filters** like the graph view: status chips (click = only this, shift-click = add), folder,
-  tag, text search (`#tag` works in the search box too), and presets (*Needs tending*, *Lonely
-  saplings*, *Unplanted*…). Notes that don't match are dimmed, or hidden with the eye button.
+- **A floating panel** like the graph view's (gear button in the garden's corner), with
+  collapsible sections, each with a reset button (and one to reset everything):
+  - **Filters**: search (name, folder, `#tag`), growth stages (tick any), folders and tags
+    (pick from suggestions; a note in any of them matches), include unplanted notes, hide
+    instead of dim, quick filters (*Needs tending*, *Lonely saplings*, *Unplanted*…), and how to
+    arrange the garden, sort the list and group it.
+  - **Display**: icons (your images, line art or emoji), shape (isometric, diamond or square),
+    spacing, zoom, grass ground, reshuffle.
+  Everything is remembered after closing the garden. Zoom with the wheel, a trackpad pinch or a
+  two-finger pinch; the garden stays centred (no panning). Click the zoom badge to fit it again.
 - **The list** under the garden: sortable by status, name, folder, links, modified or created,
   optionally grouped by status or folder. Click the icon to change a note's status.
 - **The sidebar** (*Open the garden sidebar*): the current note's stage, big buttons for the

@@ -1,79 +1,8 @@
-import { AbstractInputSuggest, App, getAllTags, PluginSettingTab, setIcon, Setting, TFile, TFolder } from 'obsidian';
+import { AbstractInputSuggest, App, PluginSettingTab, Setting, TFile, TFolder } from 'obsidian';
+import { ChipListOptions, chipList, FolderSuggest, TagSuggest, vaultTags } from './suggest';
 import type PersonalGardenPlugin from './main';
 import { Arrangement, blankStatus, DEFAULT_SETTINGS, IconStyle, Tilt } from './settings';
 import { statusIcon } from './ui';
-
-class FolderSuggest extends AbstractInputSuggest<string> {
-	/** `skip`: folders not to suggest (e.g. ones already in the list). */
-	constructor(app: App, private input: HTMLInputElement, private onPick: (v: string) => void, private skip: (v: string) => boolean = () => false) {
-		super(app, input);
-	}
-	getSuggestions(q: string): string[] {
-		const lq = q.toLowerCase();
-		return this.app.vault.getAllLoadedFiles()
-			.filter((f): f is TFolder => f instanceof TFolder && f.path !== '/')
-			.map((f) => f.path)
-			.filter((p) => p.toLowerCase().includes(lq) && !this.skip(p))
-			.sort((a, b) => matchRank(a, lq) - matchRank(b, lq) || a.localeCompare(b))
-			.slice(0, 50);
-	}
-	renderSuggestion(v: string, el: HTMLElement): void { el.setText(v); }
-	selectSuggestion(v: string): void {
-		this.input.value = v;
-		this.onPick(v);
-		this.close();
-	}
-}
-
-/**
- * How well a folder path matches a query (lower is better): a folder name starting with the
- * query beats one containing it, and shallower folders come first.
- */
-export function matchRank(path: string, lq: string): number {
-	const parts = path.toLowerCase().split('/');
-	const at = parts.findIndex((part) => part.includes(lq));
-	const startsWord = at >= 0 && parts.slice(at).some((part) => part.startsWith(lq) || part.includes(' ' + lq) || part.includes('-' + lq));
-	return (startsWord ? 0 : 100) + (at >= 0 ? at * 10 : 50) + parts.length;
-}
-
-/** Every tag in the vault (without "#") with how many notes use it, most used first. */
-function vaultTags(app: App): [string, number][] {
-	const counts = new Map<string, number>();
-	for (const f of app.vault.getMarkdownFiles()) {
-		const cache = app.metadataCache.getFileCache(f);
-		if (!cache) continue;
-		for (const t of new Set((getAllTags(cache) ?? []).map((x) => x.replace(/^#/, '')))) {
-			counts.set(t, (counts.get(t) ?? 0) + 1);
-		}
-	}
-	return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-}
-
-class TagSuggest extends AbstractInputSuggest<[string, number]> {
-	private tags: [string, number][] | null = null;
-	constructor(app: App, private input: HTMLInputElement, private onPick: (v: string) => void, private skip: (v: string) => boolean = () => false) {
-		super(app, input);
-	}
-	getSuggestions(q: string): [string, number][] {
-		this.tags ??= vaultTags(this.app);
-		const lq = q.toLowerCase().replace(/^#/, '');
-		// Tags that start with what was typed (or have a part that does) first, then by use.
-		const start = (t: string) => (t.toLowerCase().split('/').some((part) => part.startsWith(lq)) ? 0 : 1);
-		return this.tags.filter(([t]) => t.toLowerCase().includes(lq) && !this.skip(t))
-			.sort((a, b) => start(a[0]) - start(b[0]) || b[1] - a[1])
-			.slice(0, 50);
-	}
-	renderSuggestion([t, n]: [string, number], el: HTMLElement): void {
-		el.addClass('pg-tag-suggestion');
-		el.createSpan({ text: '#' + t });
-		el.createSpan({ cls: 'pg-muted', text: String(n) });
-	}
-	selectSuggestion([t]: [string, number]): void {
-		this.input.value = t;
-		this.onPick(t);
-		this.close();
-	}
-}
 
 class ImageSuggest extends AbstractInputSuggest<string> {
 	constructor(app: App, private input: HTMLInputElement, private onPick: (v: string) => void) {
@@ -105,65 +34,16 @@ export class GardenSettingTab extends PluginSettingTab {
 		if (redraw) this.display();
 	}
 
-	/**
-	 * A list setting edited with a search box: suggestions from the vault, Enter adds what was
-	 * typed, and each entry shows as a removable chip (flagged when it doesn't exist in the vault).
-	 */
-	private listPicker(el: HTMLElement, o: {
-		name: string;
-		desc: string;
-		placeholder: string;
-		values: () => string[];
-		set: (v: string[]) => void;
-		normalize: (v: string) => string;
-		exists: (v: string) => boolean;
-		missing: string;
-		label: (v: string) => string;
-		suggest: (input: HTMLInputElement, pick: (v: string) => void, skip: (v: string) => boolean) => unknown;
+	/** A list setting edited with a search box with suggestions, shown as removable chips. */
+	private listPicker(el: HTMLElement, o: Omit<ChipListOptions, 'input' | 'chips' | 'set'> & {
+		name: string; desc: string; placeholder: string; set: (v: string[]) => void;
 	}): void {
 		const setting = new Setting(el).setName(o.name).setDesc(o.desc).setClass('pg-list-picker');
 		const chips = el.createDiv({ cls: 'pg-chips' });
-		const has = (v: string) => o.values().some((x) => x.toLowerCase() === v.toLowerCase());
-		const render = () => {
-			chips.empty();
-			if (!o.values().length) chips.createSpan({ cls: 'pg-muted pg-small', text: 'None yet.' });
-			for (const v of o.values()) {
-				const chip = chips.createSpan({ cls: 'pg-chip-item' });
-				chip.createSpan({ text: o.label(v) });
-				if (!o.exists(v)) {
-					chip.addClass('is-missing');
-					chip.setAttribute('aria-label', o.missing);
-				}
-				const x = chip.createSpan({ cls: 'pg-chip-remove', attr: { 'aria-label': 'Remove' } });
-				setIcon(x, 'x');
-				x.addEventListener('click', async () => {
-					o.set(o.values().filter((y) => y !== v));
-					await this.save();
-					render();
-				});
-			}
-		};
-		const add = async (raw: string, input: HTMLInputElement) => {
-			const v = o.normalize(raw);
-			input.value = '';
-			if (!v || has(v)) return;
-			o.set([...o.values(), v]);
-			await this.save();
-			render();
-		};
 		setting.addSearch((search) => {
 			search.setPlaceholder(o.placeholder);
-			const input = search.inputEl;
-			o.suggest(input, (v) => void add(v, input), has);
-			input.addEventListener('keydown', (evt) => {
-				// Enter adds what was typed (when no suggestion is highlighted; picking one adds it too).
-				if (evt.key === 'Enter' && input.value.trim() && !document.querySelector('.suggestion-container .suggestion-item.is-selected')) {
-					evt.preventDefault();
-					void add(input.value, input);
-				}
-			});
+			chipList({ ...o, input: search.inputEl, chips, empty: 'None yet.', set: async (v) => { o.set(v); await this.save(); } });
 		});
-		render();
 	}
 
 	display(): void {
@@ -216,7 +96,7 @@ export class GardenSettingTab extends PluginSettingTab {
 			exists: (v) => this.app.vault.getAbstractFileByPath(v) instanceof TFolder,
 			missing: 'No folder with this name in the vault',
 			label: (v) => v,
-			suggest: (input, pick, skip) => new FolderSuggest(this.app, input, pick, skip),
+			suggest: (input, pick, skip) => new FolderSuggest(this.app, input, pick, skip, undefined, true),
 		});
 		const known = new Set(vaultTags(this.app).map(([t]) => t.toLowerCase()));
 		this.listPicker(el, {
@@ -235,8 +115,8 @@ export class GardenSettingTab extends PluginSettingTab {
 		new Setting(el).setName('Garden').setHeading();
 		new Setting(el)
 			.setName('Shape')
-			.setDesc('Isometric (a wide, low diamond), or a flat diamond (a square grid turned 45°).')
-			.addDropdown((d) => d.addOptions({ isometric: 'Isometric', flat: 'Flat diamond' }).setValue(s.tilt)
+			.setDesc('Isometric (a wide, low diamond), a diamond (a square grid turned 45°), or a plain square. Also in the garden page’s panel.')
+			.addDropdown((d) => d.addOptions({ isometric: 'Isometric', flat: 'Diamond', square: 'Square' }).setValue(s.tilt)
 				.onChange(async (v) => { s.tilt = v as Tilt; await this.save(); }));
 		new Setting(el)
 			.setName('Icons')

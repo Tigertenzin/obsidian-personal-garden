@@ -63,6 +63,11 @@ export default class PersonalGardenPlugin extends Plugin {
 		this.planter.unload();
 	}
 
+	/** Saves the garden page's remembered filters and view (no redraw needed: the page already shows them). */
+	async savePageState(): Promise<void> {
+		await this.saveData(this.settings);
+	}
+
 	async saveSettings(): Promise<void> {
 		await this.saveData(this.settings);
 		setIconStyle(this.settings.iconStyle, this.settings.unplantedEmoji);

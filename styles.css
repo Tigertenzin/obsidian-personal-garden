@@ -109,47 +109,6 @@ body {
 	color: var(--text-muted);
 }
 
-.pg-toolbar {
-	position: sticky;
-	top: 0;
-	z-index: 200;
-	display: flex;
-	align-items: center;
-	gap: 4px;
-	padding: 8px 16px;
-	background: var(--background-primary);
-	border-bottom: 1px solid var(--background-modifier-border);
-}
-.pg-search {
-	position: relative;
-	display: flex;
-	align-items: center;
-	flex: 1 1 200px;
-	max-width: 320px;
-}
-.pg-search-icon {
-	position: absolute;
-	left: 8px;
-	display: flex;
-	color: var(--text-faint);
-	pointer-events: none;
-}
-.pg-search-icon svg {
-	width: 14px;
-	height: 14px;
-}
-.pg-search input {
-	width: 100%;
-	padding-left: 28px;
-}
-.pg-spacer {
-	flex: 1;
-}
-.pg-tool.is-active {
-	color: var(--interactive-accent);
-	background: hsla(var(--interactive-accent-hsl), 0.15);
-}
-
 .pg-garden {
 	display: flex;
 	justify-content: center;
@@ -185,6 +144,10 @@ body {
 }
 .pg-tile.is-alt {
 	background: var(--pg-ground-2);
+}
+.pg-tile.is-square {
+	clip-path: none;
+	transform: none;
 }
 .pg-sprite {
 	position: absolute;
@@ -683,8 +646,237 @@ body {
 	width: 12px;
 	height: 12px;
 }
-.pg-tag-suggestion {
+.pg-count-suggestion {
 	display: flex !important;
 	justify-content: space-between;
 	gap: 12px;
+}
+
+/* ---- the garden box (stage), like the graph view's canvas ---- */
+.pg-stage {
+	position: relative;
+	margin: 8px 16px 0;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-l, 12px);
+	background: var(--background-primary);
+	overflow: hidden;
+}
+.pg-host {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	/* One finger still scrolls the page; two-finger pinches are ours (see setupGestures). */
+	touch-action: pan-y;
+	/* Its own layer, so the plants' z-indexes never reach above the panel. */
+	z-index: 0;
+	isolation: isolate;
+}
+.pg-host .pg-field {
+	position: absolute;
+	margin: 0;
+	transform-origin: 50% 50%;
+}
+.pg-host .pg-empty {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+.pg-zoom-badge {
+	position: absolute;
+	left: 10px;
+	bottom: 8px;
+	z-index: 20;
+	padding: 1px 8px;
+	border-radius: 999px;
+	font-size: var(--font-ui-smaller);
+	font-variant-numeric: tabular-nums;
+	color: var(--text-muted);
+	background: var(--background-secondary);
+	cursor: pointer;
+}
+.pg-zoom-badge.is-fit {
+	opacity: 0.5;
+}
+.pg-panel-open {
+	position: absolute;
+	top: 8px;
+	right: 8px;
+	z-index: 20;
+}
+
+/* ---- the floating panel ---- */
+.pg-panel {
+	position: absolute;
+	top: 8px;
+	right: 8px;
+	z-index: 30;
+	width: 270px;
+	max-width: calc(100% - 16px);
+	max-height: calc(100% - 16px);
+	overflow-y: auto;
+	padding: 4px 10px 8px;
+	background: var(--background-primary);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m, 8px);
+	box-shadow: var(--shadow-s);
+	font-size: var(--font-ui-small);
+}
+.pg-panel-top {
+	display: flex;
+	align-items: center;
+	padding: 2px 0 4px;
+}
+.pg-panel-btn {
+	padding: 4px;
+}
+.pg-panel-btn svg {
+	width: 15px;
+	height: 15px;
+}
+.pg-panel-section {
+	border-top: 1px solid var(--background-modifier-border);
+}
+.pg-panel-head {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	padding: 6px 0;
+	cursor: pointer;
+	user-select: none;
+}
+.pg-panel-chevron {
+	display: flex;
+	color: var(--text-faint);
+	transition: transform 0.12s ease;
+}
+.pg-panel-chevron svg {
+	width: 14px;
+	height: 14px;
+}
+.pg-panel-section.is-collapsed .pg-panel-chevron {
+	transform: rotate(-90deg);
+}
+.pg-panel-section.is-collapsed .pg-panel-body {
+	display: none;
+}
+.pg-panel-title {
+	flex: 1;
+	font-weight: var(--font-semibold);
+}
+.pg-panel-reset {
+	opacity: 0.6;
+}
+.pg-panel-body {
+	padding-bottom: 6px;
+}
+.pg-panel .setting-item {
+	padding: 6px 0;
+	border-top: none;
+	gap: 8px;
+}
+.pg-panel .setting-item-name {
+	font-size: var(--font-ui-small);
+}
+.pg-panel .setting-item-description {
+	font-size: var(--font-ui-smaller);
+	padding-top: 0;
+}
+.pg-panel .setting-item-control select,
+.pg-panel .setting-item-control .dropdown {
+	max-width: 130px;
+	font-size: var(--font-ui-smaller);
+}
+.pg-panel .setting-item-control input[type="range"] {
+	width: 100px;
+}
+.pg-panel-search {
+	position: relative;
+	display: flex;
+	align-items: center;
+	margin: 2px 0 6px;
+}
+.pg-panel-search input {
+	width: 100%;
+	padding-left: 28px;
+}
+.pg-panel-search .pg-search-icon {
+	position: absolute;
+	left: 8px;
+	display: flex;
+	color: var(--text-faint);
+	pointer-events: none;
+}
+.pg-panel-search .pg-search-icon svg {
+	width: 14px;
+	height: 14px;
+}
+.pg-panel-label {
+	margin: 8px 0 4px;
+	font-size: var(--font-ui-smaller);
+	font-weight: var(--font-semibold);
+	color: var(--text-muted);
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+.pg-panel-input {
+	width: 100%;
+	margin-bottom: 4px;
+}
+.pg-chips.is-compact {
+	padding: 0 0 4px;
+	border-bottom: none;
+	margin: 0;
+	gap: 4px;
+}
+.pg-stage-rows {
+	display: flex;
+	flex-direction: column;
+}
+.pg-stage-row {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 2px 4px;
+	border-radius: var(--radius-s, 4px);
+	cursor: pointer;
+}
+.pg-stage-row:hover {
+	background: var(--background-modifier-hover);
+}
+.pg-stage-row.is-off {
+	opacity: 0.55;
+}
+.pg-stage-check {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 14px;
+	height: 14px;
+	flex: none;
+	border: 1px solid var(--background-modifier-border-hover, var(--background-modifier-border));
+	border-radius: 3px;
+}
+.pg-stage-row.is-on .pg-stage-check {
+	background: var(--interactive-accent);
+	border-color: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+.pg-stage-check svg {
+	width: 11px;
+	height: 11px;
+}
+.pg-stage-name {
+	flex: 1;
+}
+.pg-stage-count {
+	color: var(--text-faint);
+	font-variant-numeric: tabular-nums;
+}
+.pg-zoom-label {
+	min-width: 3em;
+	text-align: right;
+	color: var(--text-muted);
+	font-variant-numeric: tabular-nums;
 }

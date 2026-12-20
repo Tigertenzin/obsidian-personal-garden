@@ -1,4 +1,6 @@
 // Settings and the default garden statuses.
+import type { GardenFilter, SortKey } from './model';
+import { normalizeFilter } from './model';
 
 export interface GardenStatus {
 	/** Stable id, used in settings and code (e.g. "sapling"). */
@@ -24,6 +26,34 @@ export interface GardenStatus {
 	showInGarden: boolean;
 }
 
+export type GroupBy = 'none' | 'status' | 'folder';
+
+/** The garden page's filters and view, remembered between sessions (changed from its floating panel). */
+export interface GardenPageState {
+	filter: GardenFilter;
+	/** Hide notes that don't match (instead of dimming them). */
+	hideOthers: boolean;
+	sort: SortKey;
+	desc: boolean;
+	groupBy: GroupBy;
+	/** Zoom on top of the size that fits the garden box (1 = fit). */
+	zoom: number;
+	panelOpen: boolean;
+	/** Which panel sections are expanded. */
+	sections: { filters: boolean; display: boolean };
+}
+
+export const DEFAULT_PAGE_STATE: GardenPageState = {
+	filter: { query: '', statuses: [], folders: [], tags: [] },
+	hideOthers: false,
+	sort: 'modified',
+	desc: true,
+	groupBy: 'none',
+	zoom: 1,
+	panelOpen: true,
+	sections: { filters: true, display: false },
+};
+
 export interface WatchedFolder {
 	folder: string;
 	/** Status id given to notes in this folder that have none. */
@@ -31,7 +61,8 @@ export interface WatchedFolder {
 }
 
 export type Arrangement = 'random' | 'status' | 'folder' | 'modified' | 'created';
-export type Tilt = 'isometric' | 'flat';
+/** isometric: a wide, low diamond; flat: a square grid turned 45°; square: a plain grid. */
+export type Tilt = 'isometric' | 'flat' | 'square';
 /** images: each status's own image (or emoji); lineArt: the built-in line drawings; emoji: each status's emoji. */
 export type IconStyle = 'images' | 'lineArt' | 'emoji';
 
@@ -53,6 +84,9 @@ export interface GardenSettings {
 	/** Draw a checkered grass ground under the garden. */
 	showGround: boolean;
 	iconStyle: IconStyle;
+	/** Room between plants: tile width = icon size × spacing. */
+	spacing: number;
+	page: GardenPageState;
 	/** Emoji for notes in watched folders without a status, when Icons is "Emoji". */
 	unplantedEmoji: string;
 	/** How many notes the sidebar's "to tend" list shows. */
@@ -121,6 +155,8 @@ export const DEFAULT_SETTINGS: GardenSettings = {
 	showUnplanted: false,
 	showGround: false,
 	iconStyle: 'images',
+	spacing: 1,
+	page: DEFAULT_PAGE_STATE,
 	unplantedEmoji: '🌰',
 	sidebarTendCount: 8,
 	statusBar: true,
@@ -142,6 +178,10 @@ export function withDefaults(saved: Partial<GardenSettings> | null | undefined):
 		} else if (!Array.isArray(g)) merged.growsInto = [];
 		return merged;
 	});
+	s.page = { ...structuredClone(DEFAULT_PAGE_STATE), ...(s.page ?? {}) };
+	s.page.filter = normalizeFilter(s.page.filter);
+	s.page.sections = { ...DEFAULT_PAGE_STATE.sections, ...(s.page.sections ?? {}) };
+	if (!['isometric', 'flat', 'square'].includes(s.tilt)) s.tilt = 'isometric';
 	return s;
 }
 
