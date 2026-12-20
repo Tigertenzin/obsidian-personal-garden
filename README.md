@@ -5,7 +5,7 @@ An Obsidian plugin for tending a **private digital garden**: every note can carr
 and helps you grow the ones that need work. It isn't for publishing a website. It's for keeping
 track of the thoughts in your vault that still need developing.
 
-> **Status:** 0.1.3, beta. Install with [BRAT](https://github.com/TfTHacker/obsidian42-brat):
+> **Status:** 0.1.4, beta. Install with [BRAT](https://github.com/TfTHacker/obsidian42-brat):
 > *Add beta plugin* → `Tigertenzin/obsidian-personal-garden`.
 
 ## Growth stages
@@ -32,8 +32,10 @@ without one, its emoji is used.
 ## Features
 
 - **The garden** (ribbon flower icon, or *Open the garden*): every note drawn as its status icon,
-  laid out in a diamond (isometric or flat), on the page's own background. Hover for the name,
-  status and folder (Ctrl/Cmd-hover for a page preview), click to open, right-click to change the
+  laid out in a diamond (isometric or flat), on the page's own background (or a checkered grass
+  ground, a setting). Hover for the name,
+  status and folder (Ctrl/Cmd-hover for a page preview), click to open in a new tab (or switch to
+  its tab if it's already open, so no tab, pinned or not, is ever replaced), right-click to change the
   status. Hovering picks the plant nearest the pointer, so moving in any direction (diagonally
   too, with a trackpad on an iPad) never lands between plants or flickers; taps work the same way.
   Arrange scattered, by status, folder or date; reshuffle; zoom.

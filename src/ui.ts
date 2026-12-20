@@ -1,13 +1,28 @@
 // Small UI helpers shared by the views, modals and the code block.
 import { App, Keymap, Menu, Notice, TFile, WorkspaceLeaf } from 'obsidian';
-import type { GardenStatus } from './settings';
+import type { GardenStatus, IconStyle } from './settings';
+import { lineArtUrl } from './lineArt';
 import type PersonalGardenPlugin from './main';
 import { UNPLANTED } from './model';
 import { statusActions } from './status';
 
-/** The image URL for a status's icon, or null when it has none or the file is missing. */
+let iconStyle: IconStyle = 'images';
+/** Which icons to draw (set from the settings by the plugin). */
+export function setIconStyle(style: IconStyle): void {
+	iconStyle = style;
+}
+
+/**
+ * The image URL for a status's icon: the built-in line art when that style is on (and the status
+ * has one), otherwise its vault image; null when there's neither (its emoji is used).
+ */
 export function iconUrl(app: App, status: GardenStatus | undefined): string | null {
-	if (!status?.icon) return null;
+	if (!status) return null;
+	if (iconStyle === 'lineArt') {
+		const art = lineArtUrl(status.id);
+		if (art) return art;
+	}
+	if (!status.icon) return null;
 	const f = app.vault.getAbstractFileByPath(status.icon);
 	return f instanceof TFile ? app.vault.getResourcePath(f) : null;
 }
@@ -41,22 +56,26 @@ export function statusIcon(
 }
 
 /**
- * Opens a note from a garden view without replacing the view: in an existing note tab when
- * there is one, otherwise a new tab. Ctrl/Cmd-click always opens a new tab.
+ * Opens a note from the garden, its list or sidebar: always in a new tab, so no other tab (a
+ * pinned homepage, the garden itself) is ever replaced. If the note is already open in a tab,
+ * that tab is shown instead of opening it twice. Ctrl/Cmd-click follows Obsidian's usual rules
+ * (new tab, or split/window with the extra modifiers).
  */
-export async function openNote(app: App, path: string, evt?: MouseEvent | KeyboardEvent, from?: WorkspaceLeaf): Promise<void> {
+export async function openNote(app: App, path: string, evt?: MouseEvent | KeyboardEvent): Promise<void> {
 	const file = app.vault.getAbstractFileByPath(path);
 	if (!(file instanceof TFile)) return;
 	let leaf: WorkspaceLeaf | null = null;
 	if (evt && Keymap.isModEvent(evt)) {
 		leaf = app.workspace.getLeaf(Keymap.isModEvent(evt));
 	} else {
-		const candidates = app.workspace.getLeavesOfType('markdown')
-			.filter((l) => l !== from && l.getRoot() === app.workspace.rootSplit);
-		// The most recently used note tab (activeTime is internal, but harmless if missing).
-		const time = (l: WorkspaceLeaf) => (l as unknown as { activeTime?: number }).activeTime ?? 0;
-		candidates.sort((a, b) => time(b) - time(a));
-		leaf = candidates[0] ?? app.workspace.getLeaf('tab');
+		leaf = app.workspace.getLeavesOfType('markdown')
+			.find((l) => l.getRoot() === app.workspace.rootSplit && (l.view as { file?: TFile | null }).file === file) ?? null;
+		if (leaf) {
+			await app.workspace.revealLeaf(leaf);
+			app.workspace.setActiveLeaf(leaf, { focus: true });
+			return;
+		}
+		leaf = app.workspace.getLeaf('tab');
 	}
 	await leaf.openFile(file);
 	await app.workspace.revealLeaf(leaf);

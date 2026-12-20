@@ -318,6 +318,7 @@ export class GardenView extends ItemView {
 				highlight: isEmptyFilter(f) ? null : matchSet,
 				arrangement: this.state.arrangement ?? settings.arrangement,
 				tilt: settings.tilt,
+				ground: settings.showGround,
 				seed: this.state.seed,
 				tileW,
 				hoverSource: GARDEN_VIEW,
@@ -481,7 +482,7 @@ export class GardenView extends ItemView {
 		const link = nameTd.createEl('a', { cls: 'internal-link', text: n.name, attr: { href: n.path, 'data-href': n.path } });
 		link.addEventListener('click', (evt) => {
 			evt.preventDefault();
-			void openNote(this.app, n.path, evt, this.leaf);
+			void openNote(this.app, n.path, evt);
 		});
 		link.addEventListener('mouseover', (evt) => {
 			this.app.workspace.trigger('hover-link', { event: evt, source: GARDEN_VIEW, hoverParent: this, targetEl: link, linktext: n.path });

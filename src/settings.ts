@@ -32,6 +32,8 @@ export interface WatchedFolder {
 
 export type Arrangement = 'random' | 'status' | 'folder' | 'modified' | 'created';
 export type Tilt = 'isometric' | 'flat';
+/** images: each status's own image (or emoji); lineArt: the built-in line drawings. */
+export type IconStyle = 'images' | 'lineArt';
 
 export interface GardenSettings {
 	statuses: GardenStatus[];
@@ -48,6 +50,9 @@ export interface GardenSettings {
 	tilt: Tilt;
 	/** Show notes in watched folders that have no status as bare soil in the garden. */
 	showUnplanted: boolean;
+	/** Draw a checkered grass ground under the garden. */
+	showGround: boolean;
+	iconStyle: IconStyle;
 	/** How many notes the sidebar's "to tend" list shows. */
 	sidebarTendCount: number;
 	/** Show the current note's status in the status bar. */
@@ -112,6 +117,8 @@ export const DEFAULT_SETTINGS: GardenSettings = {
 	arrangement: 'random',
 	tilt: 'isometric',
 	showUnplanted: false,
+	showGround: false,
+	iconStyle: 'images',
 	sidebarTendCount: 8,
 	statusBar: true,
 };

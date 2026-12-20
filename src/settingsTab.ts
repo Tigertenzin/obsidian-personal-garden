@@ -1,6 +1,6 @@
 import { AbstractInputSuggest, App, PluginSettingTab, Setting, TFile, TFolder } from 'obsidian';
 import type PersonalGardenPlugin from './main';
-import { Arrangement, blankStatus, DEFAULT_SETTINGS, Tilt } from './settings';
+import { Arrangement, blankStatus, DEFAULT_SETTINGS, IconStyle, Tilt } from './settings';
 import { statusIcon } from './ui';
 
 class FolderSuggest extends AbstractInputSuggest<string> {
@@ -115,6 +115,15 @@ export class GardenSettingTab extends PluginSettingTab {
 			.addDropdown((d) => d.addOptions({ isometric: 'Isometric', flat: 'Flat diamond' }).setValue(s.tilt)
 				.onChange(async (v) => { s.tilt = v as Tilt; await this.save(); }));
 		new Setting(el)
+			.setName('Icons')
+			.setDesc('Each status’s own image (set below; its emoji when there’s none), or the built-in line drawings.')
+			.addDropdown((d) => d.addOptions({ images: 'My images', lineArt: 'Line art' }).setValue(s.iconStyle)
+				.onChange(async (v) => { s.iconStyle = v as IconStyle; await this.save(true); }));
+		new Setting(el)
+			.setName('Grass ground')
+			.setDesc('Draw a checkered grass ground under the plants.')
+			.addToggle((t) => t.setValue(s.showGround).onChange(async (v) => { s.showGround = v; await this.save(); }));
+		new Setting(el)
 			.setName('Default arrangement')
 			.addDropdown((d) => d.addOptions({
 				random: 'Scattered (random)', status: 'By status', folder: 'By folder', modified: 'By last modified', created: 'By created',
@@ -151,7 +160,7 @@ export class GardenSettingTab extends PluginSettingTab {
 				.addText((t) => { t.inputEl.addClass('pg-emoji-input'); t.setValue(st.emoji).onChange(async (v) => { st.emoji = v; await this.save(); }); });
 			new Setting(box).setName('Tag')
 				.addText((t) => t.setValue(st.tag).onChange(async (v) => { st.tag = v.trim().replace(/^#/, ''); await this.save(); }));
-			new Setting(box).setName('Image').setDesc('A vault image; the emoji is used when empty.')
+			new Setting(box).setName('Image').setDesc('A vault image, used when Icons is “My images” (or for statuses without line art); the emoji is used when empty.')
 				.addSearch((t) => {
 					t.setValue(st.icon).setPlaceholder('path/to/icon.png');
 					new ImageSuggest(this.app, t.inputEl, async (v) => { st.icon = v; await this.save(); });

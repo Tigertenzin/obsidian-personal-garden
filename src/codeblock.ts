@@ -48,6 +48,7 @@ export class GardenBlock extends MarkdownRenderChild {
 				highlight: null,
 				arrangement: o.arrange ?? settings.arrangement,
 				tilt: settings.tilt,
+				ground: settings.showGround,
 				seed: this.seed,
 				tileW: o.size || fitTileWidth(notes.length, width, 10, 36),
 				hoverSource: 'preview',

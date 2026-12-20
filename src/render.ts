@@ -15,6 +15,8 @@ export interface GardenDrawOptions {
 	seed: number;
 	/** Tile width in px. */
 	tileW: number;
+	/** Draw the grass ground tiles. */
+	ground: boolean;
 	/** Source id for hover previews (the view type). */
 	hoverSource: string;
 	hoverParent: unknown;
@@ -37,6 +39,16 @@ export function drawGarden(plugin: PersonalGardenPlugin, el: HTMLElement, o: Gar
 	field.style.height = `${layout.height + padTop}px`;
 	field.style.setProperty('--pg-tile-w', `${layout.tileW}px`);
 	field.style.setProperty('--pg-tile-h', `${layout.tileH}px`);
+
+	// Optional grass ground (Settings → Garden → Grass ground), under the sprites.
+	if (o.ground) {
+		const ground = field.createDiv({ cls: 'pg-ground' });
+		for (const cell of layout.cells) {
+			const t = ground.createDiv({ cls: 'pg-tile' + ((cell.row + cell.col) % 2 ? ' is-alt' : '') });
+			t.style.left = `${cell.x}px`;
+			t.style.top = `${cell.y + padTop}px`;
+		}
+	}
 
 	// Sprites never take the pointer themselves: their boxes overlap a lot (rows are a quarter of
 	// a tile apart), so the box on top often wasn't the plant under the cursor. Instead the field

@@ -8,7 +8,7 @@ import { confirm, StatusModal, UnplantedModal } from './modals';
 import { GardenSettingTab } from './settingsTab';
 import { GardenBlock } from './codeblock';
 import { AutoPlanter } from './planter';
-import { addStatusItems, openNote, statusIcon } from './ui';
+import { addStatusItems, openNote, setIconStyle, statusIcon } from './ui';
 import { watchedFolderFor } from './status';
 
 export default class PersonalGardenPlugin extends Plugin {
@@ -19,6 +19,7 @@ export default class PersonalGardenPlugin extends Plugin {
 
 	async onload(): Promise<void> {
 		this.settings = withDefaults(await this.loadData());
+		setIconStyle(this.settings.iconStyle);
 		this.index = new GardenIndex(this.app, () => this.settings);
 		this.planter = new AutoPlanter(this);
 
@@ -64,6 +65,7 @@ export default class PersonalGardenPlugin extends Plugin {
 
 	async saveSettings(): Promise<void> {
 		await this.saveData(this.settings);
+		setIconStyle(this.settings.iconStyle);
 		this.index.invalidate();
 		this.updateStatusBar();
 	}
