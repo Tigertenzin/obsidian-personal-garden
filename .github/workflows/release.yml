@@ -41,6 +41,6 @@ jobs:
             gh release upload "$GITHUB_REF_NAME" main.js manifest.json styles.css --clobber
           else
             git fetch --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
-            gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-from-tag --prerelease \
+            gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-from-tag \
               main.js manifest.json styles.css
           fi
