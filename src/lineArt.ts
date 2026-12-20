@@ -32,7 +32,7 @@ export const LINE_ART: Record<string, string> = {
 		<path d="M20 52V30" stroke="${GREEN}"/>
 		<path d="M20 46c-2-5-6-7-11-6 1 5 6 7 11 6z" stroke="${GREEN}"/>
 		<path d="M20 41c2-5 6-7 11-6-1 5-6 7-11 6z" stroke="${GREEN}"/>
-		<path d="M20 30c-6-2-7-10-4-16l4 4 4-4c3 6 2 14-4 16z" stroke="${PINK}"/>
+		<path d="M20 30c-4.5-1.5-5.25-7.5-3-12l3 3 3-3c2.25 4.5 1.5 10.5-3 12z" stroke="${PINK}"/>
 		<path d="M10 52h20" stroke="${BROWN}"/>`),
 	// In full bloom: five round petals around an amber centre.
 	thriving: S(`
