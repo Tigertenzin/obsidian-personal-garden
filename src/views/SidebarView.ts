@@ -59,26 +59,28 @@ export class GardenSidebarView extends ItemView {
 		if (status?.description) text.createDiv({ cls: 'pg-muted pg-small', text: status.description });
 		if (excluded) text.createDiv({ cls: 'pg-muted pg-small', text: 'Left out of the garden (excluded folder or tag).' });
 
-		const actions = el.createDiv({ cls: 'pg-actions' });
-		const list = statusActions(status, this.plugin.settings.statuses)
-			.filter((a) => a.kind === 'grow' || a.kind === 'primary');
-		if (!status) {
-			const plant = this.plugin.settings.statuses[0];
-			if (plant) list.unshift({ label: `${plant.verb} ${plant.emoji}`, status: plant, kind: 'grow' });
+		// The next stages as big buttons, then every status as a small icon button, always in the
+		// same order (the change-status list's order), with the current one highlighted.
+		const list = statusActions(status, this.plugin.settings.statuses, index.plantStatusFor(file));
+		const next = list.filter((a) => a.kind === 'next');
+		if (next.length) {
+			const row = el.createDiv({ cls: 'pg-actions' });
+			for (const a of next) {
+				const b = row.createEl('button', { cls: 'pg-action mod-cta' });
+				if (a.status) statusIcon(this.app, b, a.status, 16);
+				b.createSpan({ text: `${a.hint} → ${a.status?.name}` });
+				b.addEventListener('click', () => this.plugin.setStatusMany([file], a.status));
+			}
 		}
-		for (const a of list) {
-			const b = actions.createEl('button', { cls: 'pg-action' + (a.kind === 'grow' ? ' mod-cta' : '') });
-			if (a.status) statusIcon(this.app, b, a.status, 16);
-			b.createSpan({ text: a.kind === 'grow' && status ? `${status.growLabel || 'Grow'} → ${a.status?.name}` : (a.status?.verb ?? a.label) });
-			b.addEventListener('click', () => this.plugin.setStatusMany([file], a.status));
-		}
-		const more = actions.createEl('button', { cls: 'pg-action' });
-		setIcon(more.createSpan(), 'more-horizontal');
-		more.createSpan({ text: 'More' });
-		more.addEventListener('click', (evt) => {
-			const menu = new Menu();
-			addStatusItems(menu, this.plugin, [file]);
-			menu.showAtMouseEvent(evt);
+		const strip = el.createDiv({ cls: 'pg-status-strip' });
+		list.forEach((a, i) => {
+			const b = strip.createEl('button', { cls: `pg-strip-btn is-${a.kind}` });
+			if (a.status) statusIcon(this.app, b, a.status, 18);
+			else setIcon(b, 'eraser');
+			const tip = a.kind === 'current' ? `${a.label} (current)` : a.kind === 'next' ? `${a.hint} → ${a.label}` : a.label;
+			setTooltip(b, `${i + 1}. ${tip}`);
+			if (a.kind === 'current') b.disabled = true;
+			else b.addEventListener('click', () => this.plugin.setStatusMany([file], a.status));
 		});
 	}
 

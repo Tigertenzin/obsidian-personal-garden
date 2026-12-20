@@ -81,6 +81,12 @@ export class GardenIndex extends Events {
 		return out;
 	}
 
+	/** The status a note without one would be planted as: its watched folder's, or the first status. */
+	plantStatusFor(file: TFile): GardenStatus | undefined {
+		const rule = watchedFolderFor(file.path, this.settings.watchedFolders);
+		return this.statusById(rule?.status ?? '') ?? this.settings.statuses[0];
+	}
+
 	/** Notes in watched folders that have no status. */
 	unplanted(): GardenNote[] {
 		return this.notes().filter((n) => n.status === UNPLANTED);

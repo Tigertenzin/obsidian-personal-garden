@@ -1,60 +1,85 @@
 // The "change status" picker and the "notes missing a status" review.
 import { App, debounce, Modal, setIcon, Setting, SuggestModal, TFile } from 'obsidian';
 import type PersonalGardenPlugin from './main';
+import type { GardenStatus } from './settings';
 import { GardenNote } from './model';
 import { StatusAction, statusActions, watchedFolderFor } from './status';
 import { openNote, relativeTime, statusIcon } from './ui';
 
-/** Picks a new status for one or more notes: grow first, then wither/prune/stone/toolbox, then the rest. */
+/**
+ * The one change-status list. Every status in the same order (settings order) with a number key,
+ * the current one marked, and the stages the note moves on to tagged (the first of them is
+ * preselected, so Enter grows the note).
+ */
 export class StatusModal extends SuggestModal<StatusAction> {
 	private actions: StatusAction[];
+	private current: GardenStatus | undefined;
 
-	/** `onlyGrow`: offer just the next stages (the Grow command, when there are several). */
-	constructor(app: App, private plugin: PersonalGardenPlugin, private files: TFile[], onlyGrow = false) {
+	constructor(app: App, private plugin: PersonalGardenPlugin, private files: TFile[]) {
 		super(app);
-		const current = files.length === 1 ? plugin.index.statusOf(files[0]) : undefined;
-		this.actions = statusActions(current, plugin.settings.statuses)
-			.filter((a) => (files.length === 1 || a.kind !== 'remove') && (!onlyGrow || a.kind === 'grow'));
-		if (files.length === 1 && !current) {
-			// No status yet: offer planting it (as its watched folder's status, or the first status) first.
-			const rule = watchedFolderFor(files[0].path, plugin.settings.watchedFolders);
-			const plant = plugin.index.statusById(rule?.status ?? '') ?? plugin.settings.statuses[0];
-			if (plant) {
-				this.actions = [{ label: `${plant.verb} ${plant.emoji}`, status: plant, kind: 'grow' },
-					...this.actions.filter((a) => a.status?.id !== plant.id)];
-			}
-		}
-		const name = files.length === 1 ? files[0].basename : `${files.length} notes`;
-		const now = current ? `${current.name} ${current.emoji}` : 'no status';
-		this.setPlaceholder(onlyGrow
-			? `${name} (${now}): ${(current?.growLabel || 'grow').toLowerCase()} into…`
-			: `${name} (${now}): grow, wither, prune…`);
+		const single = files.length === 1;
+		this.current = single ? plugin.index.statusOf(files[0]) : undefined;
+		this.actions = single
+			? statusActions(this.current, plugin.settings.statuses, plugin.index.plantStatusFor(files[0]))
+			: statusActions(undefined, plugin.settings.statuses).map((a) => ({ ...a, kind: 'other' as const, hint: undefined }));
+		if (!single) this.actions.push({ label: 'Remove garden status', status: null, kind: 'remove' });
+
+		const name = single ? files[0].basename : `${files.length} notes`;
+		const now = this.current ? `${this.current.name} ${this.current.emoji}` : single ? 'no status' : 'set all to…';
+		this.setPlaceholder(`${name} (${now})`);
 		this.setInstructions([
-			{ command: '↑↓', purpose: 'to navigate' },
-			{ command: '↵', purpose: 'to set' },
+			{ command: '1–9', purpose: 'to pick' },
+			{ command: '↑↓ ↵', purpose: 'to choose' },
+			{ command: 'type', purpose: 'to filter' },
 			{ command: 'esc', purpose: 'to dismiss' },
 		]);
 		this.modalEl.addClass('pg-status-modal');
+		// Number keys pick by position, which never changes. (Status names have no digits, so typing is unaffected.)
+		this.actions.slice(0, 9).forEach((a, i) => {
+			this.scope.register([], String(i + 1), () => {
+				this.choose(a);
+				return false;
+			});
+		});
+	}
+
+	onOpen(): void {
+		super.onOpen();
+		// Preselect the first next stage. "chooser" is internal; without it the first row stays selected.
+		const i = this.actions.findIndex((a) => a.kind === 'next');
+		const chooser = (this as unknown as { chooser?: { setSelectedItem?: (i: number, e?: unknown) => void } }).chooser;
+		if (i > 0) window.setTimeout(() => chooser?.setSelectedItem?.(i, undefined), 0);
 	}
 
 	getSuggestions(query: string): StatusAction[] {
 		const q = query.toLowerCase().trim();
 		if (!q) return this.actions;
 		return this.actions.filter((a) =>
-			a.label.toLowerCase().includes(q) || (a.status?.name.toLowerCase().includes(q) ?? 'remove'.includes(q)));
+			a.label.toLowerCase().includes(q)
+			|| (a.status?.verb.toLowerCase().includes(q) ?? false)
+			|| (a.hint?.toLowerCase().includes(q) ?? false));
 	}
 
 	renderSuggestion(a: StatusAction, el: HTMLElement): void {
-		el.addClass('pg-suggestion');
+		el.addClass('pg-suggestion', `is-${a.kind}`);
+		const n = this.actions.indexOf(a) + 1;
+		el.createSpan({ cls: 'pg-suggestion-key', text: n <= 9 ? String(n) : '' });
 		if (a.status) statusIcon(this.app, el, a.status, 22);
-		else setIcon(el.createSpan({ cls: 'pg-icon' }), 'eraser');
+		else setIcon(el.createSpan({ cls: 'pg-icon pg-icon-remove' }), 'eraser');
 		const text = el.createDiv({ cls: 'pg-suggestion-text' });
-		text.createDiv({ text: a.label });
+		text.createDiv({ cls: 'pg-suggestion-title', text: a.status ? a.status.name : a.label });
 		if (a.status?.description) text.createDiv({ cls: 'pg-muted pg-small', text: a.status.description });
-		if (a.kind === 'grow') el.addClass('is-grow');
+		if (a.kind === 'current') el.createSpan({ cls: 'pg-badge', text: 'current' });
+		else if (a.kind === 'next') el.createSpan({ cls: 'pg-badge mod-next', text: a.hint ?? 'next' });
+	}
+
+	private choose(a: StatusAction): void {
+		this.close();
+		this.onChooseSuggestion(a);
 	}
 
 	onChooseSuggestion(a: StatusAction): void {
+		if (a.kind === 'current') return; // already this status
 		void this.plugin.setStatusMany(this.files, a.status);
 	}
 }

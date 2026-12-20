@@ -9,7 +9,7 @@ import { GardenSettingTab } from './settingsTab';
 import { GardenBlock } from './codeblock';
 import { AutoPlanter } from './planter';
 import { addStatusItems, openNote, statusIcon } from './ui';
-import { growTargets, watchedFolderFor } from './status';
+import { watchedFolderFor } from './status';
 
 export default class PersonalGardenPlugin extends Plugin {
 	settings!: GardenSettings;
@@ -135,64 +135,11 @@ export default class PersonalGardenPlugin extends Plugin {
 
 		this.addCommand({
 			id: 'change-status',
-			name: 'Change garden status of current note…',
+			name: 'Change garden status…',
 			checkCallback: (checking) => {
 				const f = this.activeNote();
 				if (!f) return false;
 				if (!checking) new StatusModal(this.app, this, [f]).open();
-				return true;
-			},
-		});
-		this.addCommand({
-			id: 'grow',
-			name: 'Grow current note one stage (or revise/revive)',
-			checkCallback: (checking) => {
-				const f = this.activeNote();
-				if (!f) return false;
-				if (!checking) {
-					const current = this.index.statusOf(f);
-					if (!current) {
-						// No status yet: plant it as its watched folder's status (or the first one).
-						const rule = watchedFolderFor(f.path, this.settings.watchedFolders);
-						const plant = this.index.statusById(rule?.status ?? '') ?? growTargets(undefined, this.settings.statuses)[0];
-						if (plant) void this.setStatusMany([f], plant);
-					} else {
-						const targets = growTargets(current, this.settings.statuses);
-						if (!targets.length) this.notify(`${current.name} ${current.emoji} doesn’t grow any further.`);
-						else if (targets.length === 1) void this.setStatusMany([f], targets[0]);
-						else new StatusModal(this.app, this, [f], true).open();
-					}
-				}
-				return true;
-			},
-		});
-		const direct: [string, string, string][] = [
-			['wither', 'Wither current note', 'withered'],
-			['prune', 'Mark current note for pruning', 'pruning'],
-			['stone', 'Turn current note to stone', 'stone'],
-			['toolbox', 'Put current note in the toolbox', 'toolbox'],
-			['plant', 'Plant current note as a sapling', 'sapling'],
-		];
-		for (const [id, name, statusId] of direct) {
-			this.addCommand({
-				id,
-				name,
-				checkCallback: (checking) => {
-					const f = this.activeNote();
-					const st = this.index.statusById(statusId);
-					if (!f || !st) return false;
-					if (!checking) void this.setStatusMany([f], st);
-					return true;
-				},
-			});
-		}
-		this.addCommand({
-			id: 'remove-status',
-			name: 'Remove garden status from current note',
-			checkCallback: (checking) => {
-				const f = this.activeNote();
-				if (!f || !this.index.statusOf(f)) return false;
-				if (!checking) void this.setStatusMany([f], null);
 				return true;
 			},
 		});

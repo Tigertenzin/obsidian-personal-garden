@@ -55,19 +55,27 @@ describe('writing a status', () => {
 });
 
 describe('actions', () => {
-	it('offers grow first, then wither, prune, stone, toolbox', () => {
+	const ids = (a: { status: { id: string } | null }[]) => a.map((x) => x.status?.id ?? 'remove');
+	const all = ['sapling', 'sprout', 'thriving', 'withered', 'pruning', 'stone', 'toolbox', 'grove'];
+	it('always lists every status in settings order, then remove', () => {
+		expect(ids(statusActions(byId('sapling'), S))).toEqual([...all, 'remove']);
+		expect(ids(statusActions(byId('stone'), S))).toEqual([...all, 'remove']);
+		expect(ids(statusActions(undefined, S))).toEqual(all);
+	});
+	it('marks the current status and the next stages', () => {
 		const a = statusActions(byId('sapling'), S);
-		expect(a.map((x) => x.status?.id ?? 'remove')).toEqual(
-			['sprout', 'withered', 'pruning', 'stone', 'toolbox', 'thriving', 'grove', 'remove']);
-		expect(a[0].kind).toBe('grow');
+		expect(a.find((x) => x.kind === 'current')?.status?.id).toBe('sapling');
+		expect(a.filter((x) => x.kind === 'next').map((x) => [x.status?.id, x.hint])).toEqual([['sprout', 'Grow']]);
+		const p = statusActions(byId('pruning'), S).filter((x) => x.kind === 'next');
+		expect(p.map((x) => [x.status?.id, x.hint])).toEqual([['sapling', 'Revise'], ['sprout', 'Revise'], ['thriving', 'Revise']]);
+		const w = statusActions(byId('withered'), S).filter((x) => x.kind === 'next');
+		expect(w.map((x) => [x.status?.id, x.hint])).toEqual([['sapling', 'Revive'], ['pruning', 'Revive']]);
+		expect(statusActions(byId('thriving'), S).some((x) => x.kind === 'next')).toBe(false);
 	});
-	it('never offers the current status, and thriving does not grow', () => {
-		const a = statusActions(byId('thriving'), S);
-		expect(a.some((x) => x.status?.id === 'thriving')).toBe(false);
-		expect(a.some((x) => x.kind === 'grow')).toBe(false);
-	});
-	it('notes without a status have no "remove"', () => {
-		expect(statusActions(undefined, S).some((x) => x.kind === 'remove')).toBe(false);
+	it('suggests planting a note without a status', () => {
+		const a = statusActions(undefined, S, byId('stone'));
+		expect(a.filter((x) => x.kind === 'next').map((x) => [x.status?.id, x.hint])).toEqual([['stone', 'Plant']]);
+		expect(a.some((x) => x.kind === 'remove' || x.kind === 'current')).toBe(false);
 	});
 	it('grow targets follow the stages', () => {
 		const ids = (x: { id: string }[]) => x.map((s) => s.id);
@@ -77,14 +85,6 @@ describe('actions', () => {
 		expect(ids(growTargets(byId('withered'), S))).toEqual(['sapling', 'pruning']);
 		expect(growTargets(byId('thriving'), S)).toEqual([]);
 		expect(ids(growTargets(undefined, S))).toEqual(['sapling']);
-	});
-	it('a status with several next stages offers each, with its own label', () => {
-		const a = statusActions(byId('pruning'), S);
-		expect(a.filter((x) => x.kind === 'grow').map((x) => x.label)).toEqual(
-			['Revise → Sapling 🌱', 'Revise → Sprout 🌷', 'Revise → Thriving 🌺']);
-		const w = statusActions(byId('withered'), S);
-		expect(w.slice(0, 2).map((x) => x.label)).toEqual(['Revive → Sapling 🌱', 'Revive → Pruning 🔪']);
-		expect(w.filter((x) => x.status?.id === 'pruning').length).toBe(1);
 	});
 });
 

@@ -5,7 +5,7 @@ An Obsidian plugin for tending a **private digital garden**: every note can carr
 and helps you grow the ones that need work. It isn't for publishing a website. It's for keeping
 track of the thoughts in your vault that still need developing.
 
-> **Status:** 0.1.1, beta. Install with [BRAT](https://github.com/TfTHacker/obsidian42-brat):
+> **Status:** 0.1.2, beta. Install with [BRAT](https://github.com/TfTHacker/obsidian42-brat):
 > *Add beta plugin* → `Tigertenzin/obsidian-personal-garden`.
 
 ## Growth stages
@@ -40,12 +40,16 @@ without one, its emoji is used.
   saplings*, *Unplanted*…). Notes that don't match are dimmed, or hidden with the eye button.
 - **The list** under the garden: sortable by status, name, folder, links, modified or created,
   optionally grouped by status or folder. Click the icon to change a note's status.
-- **The sidebar** (*Open the garden sidebar*): the current note's stage with one-click actions
-  (Grow, Wither, Prune, Stone, Toolbox), garden counts, and a "to tend" list of the
-  longest-untouched saplings and notes to prune (or a random handful).
-- **Change status** (*Change garden status of current note…*): grow one stage, wither, prune,
-  turn to stone, put in the toolbox, or any other status. Also direct commands for each, the
-  status bar item, and the file explorer's right-click menu (works on several notes at once).
+- **The sidebar** (*Open the garden sidebar*): the current note's stage, big buttons for the
+  stages it moves on to, and a strip of every status in the same order (current one outlined),
+  garden counts, and a "to tend" list of the longest-untouched saplings and notes to prune (or a
+  random handful).
+- **One command to change a status** (*Change garden status…*): every status in the same order
+  every time (the order in settings), numbered so 1–9 picks one. The current status is marked,
+  the stages this note moves on to are tagged (*Grow*, *Revise*, *Revive*, or *Plant* for a note
+  without one), and the first of them is preselected, so Enter grows the note. Right-click menus
+  (file explorer, garden, list) and the status bar use the same list; select several notes in the
+  file explorer to set them all at once.
 - **Watched folders**: notes in these folders should always have a status. New notes there (and
   notes moved in) are planted automatically; *Find notes missing a garden status* lists the ones
   without, to plant in bulk. Existing notes are never planted on their own. How it works (no

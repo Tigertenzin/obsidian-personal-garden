@@ -63,23 +63,28 @@ export async function openNote(app: App, path: string, evt?: MouseEvent | Keyboa
 	app.workspace.setActiveLeaf(leaf, { focus: true });
 }
 
-/** Adds the status actions for a note to a menu (used by right-clicks everywhere). */
+/**
+ * Adds the change-status list to a menu (right-clicks everywhere): the same order as the
+ * change-status command, current status checked, next stages tagged.
+ */
 export function addStatusItems(menu: Menu, plugin: PersonalGardenPlugin, files: TFile[]): void {
-	const index = plugin.index;
-	const current = files.length === 1 ? index.statusOf(files[0]) : undefined;
-	for (const action of statusActions(current, plugin.settings.statuses)) {
-		if (files.length > 1 && action.kind === 'remove') continue;
+	const single = files.length === 1;
+	const current = single ? plugin.index.statusOf(files[0]) : undefined;
+	const actions = single
+		? statusActions(current, plugin.settings.statuses, plugin.index.plantStatusFor(files[0]))
+		: statusActions(undefined, plugin.settings.statuses).map((a) => ({ ...a, kind: 'other' as const, hint: undefined }));
+	if (!single) actions.push({ label: 'Remove garden status', status: null, kind: 'remove' });
+	for (const action of actions) {
 		menu.addItem((item) => {
-			item.setTitle(files.length > 1 ? `${action.label} (${files.length} notes)` : action.label)
-				.setSection('personal-garden')
-				.onClick(() => plugin.setStatusMany(files, action.status));
-			if (action.kind === 'grow') item.setIcon('sprout');
+			let title = action.label;
+			if (action.kind === 'next') title += `  · ${action.hint}`;
+			if (!single) title += ` (${files.length} notes)`;
+			item.setTitle(title).setSection('personal-garden');
+			if (action.kind === 'current') item.setChecked(true).setDisabled(true);
+			else item.onClick(() => plugin.setStatusMany(files, action.status));
+			if (action.kind === 'next') item.setIcon('sprout');
 			else if (action.kind === 'remove') item.setIcon('eraser');
 		});
-	}
-	if (files.length > 1) {
-		menu.addItem((item) => item.setTitle(`Remove garden status (${files.length} notes)`).setIcon('eraser')
-			.setSection('personal-garden').onClick(() => plugin.setStatusMany(files, null)));
 	}
 }
 

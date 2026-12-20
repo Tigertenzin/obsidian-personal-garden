@@ -109,43 +109,40 @@ export function inAnyFolder(path: string, folders: string[]): boolean {
 	return folders.some((f) => f.trim() && inFolder(path, f));
 }
 
-/** An action offered when changing a note's status. */
+/** One entry in the change-status list. */
 export interface StatusAction {
 	label: string;
 	/** null = remove the status. */
 	status: GardenStatus | null;
-	kind: 'grow' | 'primary' | 'other' | 'remove';
+	/**
+	 * current: the note's status now (shown, so the list never shifts, but does nothing);
+	 * next: a stage this note moves on to; other: any other status; remove: clear the status.
+	 */
+	kind: 'current' | 'next' | 'other' | 'remove';
+	/** For "next": what moving on is called (Grow, Revise, Revive, Plant). */
+	hint?: string;
 }
 
-/** Ids of the statuses offered right after "Grow", in this order (when they exist). */
-export const PRIMARY_ACTION_IDS = ['withered', 'pruning', 'stone', 'toolbox'];
-
 /**
- * The actions for a note with status `current`: grow one stage (if it can), then wither, prune,
- * stone and toolbox, then every other status, then removing the status. The current status is
- * never offered.
+ * The change-status list for a note. Always the same order, the statuses' order in settings
+ * (so each one keeps its place and number), then "Remove garden status" when the note has one.
+ * The note's current status is in the list, marked current; the stages it moves on to are
+ * marked next. A note without a status gets `plantAs` (its watched folder's status, or the first
+ * status) marked next.
  */
-export function statusActions(current: GardenStatus | undefined, statuses: GardenStatus[]): StatusAction[] {
-	const out: StatusAction[] = [];
-	const used = new Set<string>();
-	if (current) used.add(current.id);
-	for (const grow of growTargets(current, statuses)) {
-		if (!current || used.has(grow.id)) continue;
-		out.push({ label: `${current.growLabel || 'Grow'} → ${grow.name} ${grow.emoji}`, status: grow, kind: 'grow' });
-		used.add(grow.id);
-	}
-	for (const id of PRIMARY_ACTION_IDS) {
-		const s = statuses.find((x) => x.id === id);
-		if (s && !used.has(s.id)) {
-			out.push({ label: `${s.verb} ${s.emoji}`, status: s, kind: 'primary' });
-			used.add(s.id);
-		}
-	}
-	for (const s of statuses) {
-		if (used.has(s.id)) continue;
-		out.push({ label: `${s.verb} ${s.emoji}`, status: s, kind: 'other' });
-		used.add(s.id);
-	}
+export function statusActions(
+	current: GardenStatus | undefined,
+	statuses: GardenStatus[],
+	plantAs?: GardenStatus,
+): StatusAction[] {
+	const next = current ? growTargets(current, statuses) : [plantAs ?? statuses[0]].filter(Boolean);
+	const hint = current ? (current.growLabel || 'Grow') : 'Plant';
+	const out: StatusAction[] = statuses.map((s) => {
+		const label = `${s.name} ${s.emoji}`;
+		if (current && s.id === current.id) return { label, status: s, kind: 'current' };
+		if (next.some((n) => n.id === s.id)) return { label, status: s, kind: 'next', hint };
+		return { label, status: s, kind: 'other' };
+	});
 	if (current) out.push({ label: 'Remove garden status', status: null, kind: 'remove' });
 	return out;
 }

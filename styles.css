@@ -448,7 +448,7 @@ body {
 	width: 18px;
 	height: 18px;
 }
-.pg-suggestion.is-grow {
+.pg-suggestion.is-next {
 	font-weight: var(--font-semibold);
 }
 .pg-suggestion-text {
@@ -531,4 +531,62 @@ body {
 	align-items: center;
 	gap: 4px;
 	white-space: nowrap;
+}
+
+/* change-status list */
+.pg-suggestion-key {
+	width: 1.2em;
+	flex: none;
+	text-align: center;
+	font-size: var(--font-ui-smaller);
+	color: var(--text-faint);
+	font-variant-numeric: tabular-nums;
+}
+.pg-suggestion-text {
+	flex: 1;
+}
+.pg-suggestion-title {
+	font-weight: var(--font-medium);
+}
+.pg-suggestion.is-current {
+	opacity: 0.6;
+}
+.pg-badge {
+	flex: none;
+	font-size: var(--font-ui-smaller);
+	padding: 1px 8px;
+	border-radius: 999px;
+	background: var(--background-modifier-hover);
+	color: var(--text-muted);
+}
+.pg-badge.mod-next {
+	background: hsla(var(--interactive-accent-hsl), 0.18);
+	color: var(--text-accent);
+	font-weight: var(--font-semibold);
+}
+
+/* sidebar status strip */
+.pg-status-strip {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	margin-top: 8px;
+}
+.pg-strip-btn {
+	padding: 4px 6px;
+	height: auto;
+	box-shadow: none;
+}
+.pg-strip-btn.is-current {
+	opacity: 1;
+	outline: 2px solid var(--interactive-accent);
+	background: hsla(var(--interactive-accent-hsl), 0.15);
+	cursor: default;
+}
+.pg-strip-btn.is-next {
+	background: hsla(var(--interactive-accent-hsl), 0.1);
+}
+.pg-strip-btn svg {
+	width: 16px;
+	height: 16px;
 }
