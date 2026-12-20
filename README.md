@@ -26,8 +26,12 @@ Statuses are ordinary tags in a note's frontmatter `tags`. The defaults:
 Matching ignores case and emoji, so `#garden/sapling` counts as a sapling too. Names, tags,
 images, emoji and where each stage can move on to are all editable in settings. Defaults:
 Sapling → Sprout → Thriving; Pruning can be *revised* into Sapling, Sprout or Thriving; Withered
-can be *revived* as a Sapling or sent to Pruning. Each status can use an image from your vault (pixel art is drawn crisp);
-without one, its emoji is used.
+can be *revived* as a Sapling or sent to Pruning.
+
+Icons (Settings → Garden → Icons): each status's own image from your vault (pixel art is drawn
+crisp; without one, its emoji is used), the built-in **line art** set (a sapling, a tulip bud, a
+five-petal bloom, a wilted stem, a pruned plant, two rocks, a toolbox, three pines, and a bare
+mound of soil for unplanted notes, all drawn for this plugin), or each status's **emoji**.
 
 ## Features
 
