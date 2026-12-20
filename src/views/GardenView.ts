@@ -3,7 +3,7 @@
 import { debounce, ItemView, Menu, setIcon, setTooltip, TFile, WorkspaceLeaf } from 'obsidian';
 import type PersonalGardenPlugin from '../main';
 import {
-	countByStatus, EMPTY_FILTER, fitIconSize, GardenFilter, GardenNote, isEmptyFilter, matchesFilter, normalizeFilter,
+	EMPTY_FILTER, fitIconSize, GardenFilter, GardenNote, isEmptyFilter, matchesFilter, normalizeFilter,
 	SortKey, sortNotes, UNPLANTED,
 } from '../model';
 import { drawGarden } from '../render';
@@ -19,7 +19,6 @@ const MAX_ZOOM = 8;
 export class GardenView extends ItemView implements PanelHost {
 	private seed = Math.floor(Math.random() * 1e9);
 	private listLimit = LIST_PAGE;
-	private legendEl!: HTMLElement;
 	private stageEl!: HTMLElement;
 	private hostEl!: HTMLElement;
 	private openBtn!: HTMLElement;
@@ -57,7 +56,6 @@ export class GardenView extends ItemView implements PanelHost {
 		root.addClass('pg-view');
 		const header = root.createDiv({ cls: 'pg-header' });
 		header.createEl('h2', { text: 'The Garden', cls: 'pg-title' });
-		this.legendEl = header.createDiv({ cls: 'pg-legend' });
 
 		this.stageEl = root.createDiv({ cls: 'pg-stage' });
 		this.hostEl = this.stageEl.createDiv({ cls: 'pg-host' });
@@ -91,6 +89,7 @@ export class GardenView extends ItemView implements PanelHost {
 			if (size !== lastSize && this.stageEl.clientWidth > 0) {
 				lastSize = size;
 				this.sizeStage();
+				this.fitHostBesidePanel();
 				this.refreshSoon();
 			}
 		});
@@ -172,6 +171,23 @@ export class GardenView extends ItemView implements PanelHost {
 		this.panel.el.toggle(open);
 		this.openBtn.toggle(!open);
 		if (open) this.panel.render();
+		this.fitHostBesidePanel();
+	}
+
+	/**
+	 * With the panel open, the garden gets the space to its left (so the panel never covers it),
+	 * unless the pane is too narrow for both: then the panel floats over the garden.
+	 */
+	private fitHostBesidePanel(): void {
+		const stageW = this.stageEl.clientWidth;
+		const panelW = this.panel.el.offsetWidth || 270;
+		const room = stageW - panelW - 24;
+		const beside = this.page.panelOpen && room >= 280;
+		const right = beside ? `${panelW + 16}px` : '0px';
+		if (this.hostEl.style.right !== right) {
+			this.hostEl.style.right = right;
+			if (this.field || this.hostEl.childElementCount) this.drawGardenOnly();
+		}
 	}
 
 	/** The garden box: most of the pane's height, so the list starts just below it. */
@@ -244,7 +260,6 @@ export class GardenView extends ItemView implements PanelHost {
 		if (!this.hostEl) return;
 		this.dirty = false;
 		const matching = this.matching();
-		this.renderLegend(matching);
 		this.drawGardenOnly(matching);
 		this.renderList(matching);
 		if (this.page.panelOpen) {
@@ -300,46 +315,6 @@ export class GardenView extends ItemView implements PanelHost {
 		field.style.top = `${Math.round((h - field.offsetHeight) / 2)}px`;
 		this.field = field;
 		this.drawnZoom = this.page.zoom;
-	}
-
-	/** The status counts above the garden. Click to show only a stage; shift-click to add one. */
-	private renderLegend(matching: GardenNote[]): void {
-		const el = this.legendEl;
-		el.empty();
-		const all = this.allNotes();
-		const counts = countByStatus(all);
-		const matchCounts = countByStatus(matching);
-		const f = this.page.filter;
-		const chips: { id: string; name: string; desc: string }[] = this.plugin.settings.statuses
-			.map((s) => ({ id: s.id, name: s.name, desc: s.description }));
-		if (counts.get(UNPLANTED)) chips.push({ id: UNPLANTED, name: 'Unplanted', desc: 'Notes in watched folders with no status yet' });
-		const filtering = !isEmptyFilter({ ...f, statuses: [] });
-		for (const c of chips) {
-			const total = counts.get(c.id) ?? 0;
-			if (!total && c.id !== 'sapling') continue;
-			const chip = el.createEl('button', { cls: 'pg-chip' });
-			chip.toggleClass('is-active', f.statuses.includes(c.id));
-			chip.toggleClass('is-muted', f.statuses.length > 0 && !f.statuses.includes(c.id));
-			statusIcon(this.app, chip, c.id === UNPLANTED ? UNPLANTED : this.plugin.index.statusById(c.id), 18);
-			chip.createSpan({ cls: 'pg-chip-count', text: filtering ? `${matchCounts.get(c.id) ?? 0}/${total}` : String(total) });
-			chip.createSpan({ cls: 'pg-chip-name', text: c.name });
-			setTooltip(chip, `${c.desc}\nClick to show only these; shift-click to add to the selection.`);
-			chip.addEventListener('click', (evt) => {
-				const multi = evt.shiftKey || evt.metaKey || evt.ctrlKey;
-				f.statuses = multi
-					? (f.statuses.includes(c.id) ? f.statuses.filter((x) => x !== c.id) : [...f.statuses, c.id])
-					: (f.statuses.length === 1 && f.statuses[0] === c.id ? [] : [c.id]);
-				this.changed();
-			});
-		}
-		if (!isEmptyFilter(f)) {
-			const clear = el.createEl('button', { cls: 'pg-chip pg-chip-clear', text: 'Clear filters' });
-			clear.addEventListener('click', () => {
-				this.page.filter = { ...EMPTY_FILTER, statuses: [], folders: [], tags: [] };
-				this.changed();
-				this.panel.render();
-			});
-		}
 	}
 
 	private renderList(matching: GardenNote[]): void {

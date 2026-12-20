@@ -880,3 +880,18 @@ body {
 	color: var(--text-muted);
 	font-variant-numeric: tabular-nums;
 }
+
+/* Panel rows: no card background or borders of their own (some themes give setting rows one). */
+.pg-panel .setting-item,
+.pg-panel .setting-item:hover {
+	background: none !important;
+	box-shadow: none !important;
+	border: none !important;
+	border-radius: 0 !important;
+	margin: 0 !important;
+	padding-left: 0 !important;
+	padding-right: 0 !important;
+}
+.pg-header {
+	padding-bottom: 0;
+}
