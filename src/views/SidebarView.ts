@@ -1,0 +1,167 @@
+// The sidebar: the current note's status with quick actions, and a short list of notes to tend.
+import { debounce, ItemView, Menu, setIcon, setTooltip, TFile, WorkspaceLeaf } from 'obsidian';
+import type PersonalGardenPlugin from '../main';
+import { countByStatus, GardenNote, hash, UNPLANTED } from '../model';
+import { statusActions } from '../status';
+import { addStatusItems, openNote, relativeTime, statusIcon } from '../ui';
+
+export const SIDEBAR_VIEW = 'personal-garden-sidebar';
+
+export class GardenSidebarView extends ItemView {
+	private shuffleSeed = 0;
+	private readonly refreshSoon = debounce(() => this.refresh(), 150, true);
+
+	constructor(leaf: WorkspaceLeaf, private plugin: PersonalGardenPlugin) {
+		super(leaf);
+	}
+
+	getViewType(): string { return SIDEBAR_VIEW; }
+	getDisplayText(): string { return 'Garden'; }
+	getIcon(): string { return 'sprout'; }
+
+	async onOpen(): Promise<void> {
+		this.contentEl.addClass('pg-sidebar');
+		this.registerEvent(this.plugin.index.on('changed', () => this.refreshSoon()));
+		this.registerEvent(this.app.workspace.on('file-open', () => this.refreshSoon()));
+		this.registerEvent(this.app.metadataCache.on('changed', (f) => {
+			if (f === this.app.workspace.getActiveFile()) this.refreshSoon();
+		}));
+		this.refresh();
+	}
+
+	async onClose(): Promise<void> {
+		this.contentEl.empty();
+	}
+
+	refresh(): void {
+		const el = this.contentEl;
+		el.empty();
+		this.renderCurrent(el.createDiv({ cls: 'pg-side-section pg-current' }));
+		this.renderSummary(el.createDiv({ cls: 'pg-side-section' }));
+		this.renderTend(el.createDiv({ cls: 'pg-side-section' }));
+	}
+
+	private renderCurrent(el: HTMLElement): void {
+		const file = this.app.workspace.getActiveFile();
+		if (!file || file.extension !== 'md') {
+			el.createDiv({ cls: 'pg-muted', text: 'Open a note to see its growth stage.' });
+			return;
+		}
+		const index = this.plugin.index;
+		const status = index.statusOf(file);
+		const excluded = index.isExcluded(file);
+		const top = el.createDiv({ cls: 'pg-current-top' });
+		const iconBox = top.createDiv({ cls: 'pg-current-icon' });
+		statusIcon(this.app, iconBox, status ?? UNPLANTED, 40);
+		const text = top.createDiv({ cls: 'pg-current-text' });
+		text.createDiv({ cls: 'pg-current-name', text: file.basename });
+		text.createDiv({ cls: 'pg-current-status', text: status ? `${status.name} ${status.emoji}` : 'No garden status' });
+		if (status?.description) text.createDiv({ cls: 'pg-muted pg-small', text: status.description });
+		if (excluded) text.createDiv({ cls: 'pg-muted pg-small', text: 'Left out of the garden (excluded folder or tag).' });
+
+		const actions = el.createDiv({ cls: 'pg-actions' });
+		const list = statusActions(status, this.plugin.settings.statuses)
+			.filter((a) => a.kind === 'grow' || a.kind === 'primary');
+		if (!status) {
+			const plant = this.plugin.settings.statuses[0];
+			if (plant) list.unshift({ label: `${plant.verb} ${plant.emoji}`, status: plant, kind: 'grow' });
+		}
+		for (const a of list) {
+			const b = actions.createEl('button', { cls: 'pg-action' + (a.kind === 'grow' ? ' mod-cta' : '') });
+			if (a.status) statusIcon(this.app, b, a.status, 16);
+			b.createSpan({ text: a.kind === 'grow' && status ? `Grow → ${a.status?.name}` : (a.status?.verb ?? a.label) });
+			b.addEventListener('click', () => this.plugin.setStatusMany([file], a.status));
+		}
+		const more = actions.createEl('button', { cls: 'pg-action' });
+		setIcon(more.createSpan(), 'more-horizontal');
+		more.createSpan({ text: 'More' });
+		more.addEventListener('click', (evt) => {
+			const menu = new Menu();
+			addStatusItems(menu, this.plugin, [file]);
+			menu.showAtMouseEvent(evt);
+		});
+	}
+
+	private renderSummary(el: HTMLElement): void {
+		const notes = this.plugin.index.notes();
+		const counts = countByStatus(notes);
+		const head = el.createDiv({ cls: 'pg-side-head' });
+		head.createSpan({ text: 'Garden' });
+		const open = head.createEl('button', { cls: 'clickable-icon' });
+		setIcon(open, 'flower-2');
+		setTooltip(open, 'Open the garden');
+		open.addEventListener('click', () => void this.plugin.openGarden());
+		const row = el.createDiv({ cls: 'pg-side-counts' });
+		for (const s of this.plugin.settings.statuses) {
+			const c = counts.get(s.id) ?? 0;
+			if (!c) continue;
+			const chip = row.createEl('button', { cls: 'pg-side-count' });
+			statusIcon(this.app, chip, s, 16);
+			chip.createSpan({ text: String(c) });
+			setTooltip(chip, `${c} ${s.name}: show in the garden`);
+			chip.addEventListener('click', () => void this.plugin.openGarden({ statuses: [s.id] }));
+		}
+		const unplanted = counts.get(UNPLANTED) ?? 0;
+		if (unplanted) {
+			const warn = el.createDiv({ cls: 'pg-unplanted-callout' });
+			statusIcon(this.app, warn, UNPLANTED, 16);
+			warn.createSpan({ text: `${unplanted} note${unplanted === 1 ? '' : 's'} in watched folders without a status` });
+			const b = warn.createEl('button', { text: 'Review' });
+			b.addEventListener('click', () => this.plugin.openUnplantedModal());
+		}
+	}
+
+	private renderTend(el: HTMLElement): void {
+		const head = el.createDiv({ cls: 'pg-side-head' });
+		head.createSpan({ text: this.shuffleSeed ? 'To tend (random)' : 'To tend (longest untouched)' });
+		const btns = head.createDiv({ cls: 'pg-side-head-btns' });
+		const shuffle = btns.createEl('button', { cls: 'clickable-icon' + (this.shuffleSeed ? ' is-active' : '') });
+		setIcon(shuffle, 'shuffle');
+		setTooltip(shuffle, this.shuffleSeed ? 'Shuffle again (right-click: back to oldest first)' : 'Show a random handful instead');
+		shuffle.addEventListener('click', () => {
+			this.shuffleSeed = Math.floor(Math.random() * 1e9) + 1;
+			this.refresh();
+		});
+		shuffle.addEventListener('contextmenu', () => {
+			this.shuffleSeed = 0;
+			this.refresh();
+		});
+		const all = btns.createEl('button', { cls: 'clickable-icon' });
+		setIcon(all, 'list');
+		setTooltip(all, 'Show them all in the garden');
+		all.addEventListener('click', () => void this.plugin.openGarden({ statuses: ['sapling', 'pruning'] }, 'modified', false));
+
+		const notes = this.tendList();
+		if (!notes.length) {
+			el.createDiv({ cls: 'pg-muted', text: 'Nothing to tend: no saplings or notes to prune.' });
+			return;
+		}
+		const ul = el.createDiv({ cls: 'pg-tend-list' });
+		for (const n of notes) {
+			const row = ul.createDiv({ cls: 'pg-tend-row' });
+			statusIcon(this.app, row, this.plugin.index.statusById(n.status), 16);
+			const a = row.createEl('a', { cls: 'pg-tend-name', text: n.name });
+			row.createSpan({ cls: 'pg-muted pg-small', text: relativeTime(n.mtime) });
+			setTooltip(row, `${n.folder || '/'} · modified ${new Date(n.mtime).toLocaleDateString()}`);
+			a.addEventListener('click', (evt) => void openNote(this.app, n.path, evt));
+			row.addEventListener('contextmenu', (evt) => {
+				const f = this.app.vault.getAbstractFileByPath(n.path);
+				if (!(f instanceof TFile)) return;
+				const menu = new Menu();
+				addStatusItems(menu, this.plugin, [f]);
+				menu.showAtMouseEvent(evt);
+			});
+		}
+	}
+
+	/** Saplings and notes to prune: the longest-untouched ones, or a random handful. */
+	private tendList(): GardenNote[] {
+		const n = this.plugin.settings.sidebarTendCount;
+		const candidates = this.plugin.index.notes().filter((x) => x.status === 'sapling' || x.status === 'pruning');
+		if (this.shuffleSeed) {
+			const seed = this.shuffleSeed;
+			return [...candidates].sort((a, b) => hash(a.path + seed) - hash(b.path + seed)).slice(0, n);
+		}
+		return [...candidates].sort((a, b) => a.mtime - b.mtime).slice(0, n);
+	}
+}

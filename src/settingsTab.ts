@@ -1,0 +1,182 @@
+import { AbstractInputSuggest, App, PluginSettingTab, Setting, TFile, TFolder } from 'obsidian';
+import type PersonalGardenPlugin from './main';
+import { Arrangement, blankStatus, DEFAULT_SETTINGS, Tilt } from './settings';
+import { statusIcon } from './ui';
+
+class FolderSuggest extends AbstractInputSuggest<string> {
+	constructor(app: App, private input: HTMLInputElement, private onPick: (v: string) => void) {
+		super(app, input);
+	}
+	getSuggestions(q: string): string[] {
+		const lq = q.toLowerCase();
+		return this.app.vault.getAllLoadedFiles()
+			.filter((f): f is TFolder => f instanceof TFolder && f.path !== '/')
+			.map((f) => f.path)
+			.filter((p) => p.toLowerCase().includes(lq))
+			.slice(0, 50);
+	}
+	renderSuggestion(v: string, el: HTMLElement): void { el.setText(v); }
+	selectSuggestion(v: string): void {
+		this.input.value = v;
+		this.onPick(v);
+		this.close();
+	}
+}
+
+class ImageSuggest extends AbstractInputSuggest<string> {
+	constructor(app: App, private input: HTMLInputElement, private onPick: (v: string) => void) {
+		super(app, input);
+	}
+	getSuggestions(q: string): string[] {
+		const lq = q.toLowerCase();
+		return this.app.vault.getFiles()
+			.filter((f: TFile) => /^(png|gif|svg|webp|jpe?g|avif|bmp)$/i.test(f.extension))
+			.map((f) => f.path)
+			.filter((p) => p.toLowerCase().includes(lq))
+			.slice(0, 50);
+	}
+	renderSuggestion(v: string, el: HTMLElement): void { el.setText(v); }
+	selectSuggestion(v: string): void {
+		this.input.value = v;
+		this.onPick(v);
+		this.close();
+	}
+}
+
+export class GardenSettingTab extends PluginSettingTab {
+	constructor(app: App, private plugin: PersonalGardenPlugin) {
+		super(app, plugin);
+	}
+
+	private async save(redraw = false): Promise<void> {
+		await this.plugin.saveSettings();
+		if (redraw) this.display();
+	}
+
+	display(): void {
+		const el = this.containerEl;
+		el.empty();
+		const s = this.plugin.settings;
+
+		new Setting(el).setName('Watched folders').setHeading()
+			.setDesc('Notes in these folders (and their subfolders) should always have a status. New notes get the folder’s status automatically, and “Find notes missing a garden status” lists the ones that don’t.');
+
+		new Setting(el)
+			.setName('Plant new notes automatically')
+			.setDesc('When a note is created in a watched folder and has no status a few seconds later (templates get to run first), add the folder’s status to its frontmatter.')
+			.addToggle((t) => t.setValue(s.autoPlant).onChange(async (v) => { s.autoPlant = v; await this.save(); }));
+
+		s.watchedFolders.forEach((w, i) => {
+			const row = new Setting(el).setClass('pg-setting-folder');
+			row.addSearch((search) => {
+				search.setPlaceholder('Folder').setValue(w.folder);
+				new FolderSuggest(this.app, search.inputEl, async (v) => { w.folder = v; await this.save(); });
+				search.onChange(async (v) => { w.folder = v.trim(); await this.save(); });
+			});
+			row.addDropdown((d) => {
+				for (const st of s.statuses) d.addOption(st.id, `${st.emoji} ${st.name}`);
+				d.setValue(w.status).onChange(async (v) => { w.status = v; await this.save(); });
+			});
+			row.addExtraButton((b) => b.setIcon('trash').setTooltip('Remove').onClick(async () => {
+				s.watchedFolders.splice(i, 1);
+				await this.save(true);
+			}));
+		});
+		new Setting(el).addButton((b) => b.setButtonText('Add watched folder').onClick(async () => {
+			s.watchedFolders.push({ folder: '', status: s.statuses[0]?.id ?? 'sapling' });
+			await this.save(true);
+		}));
+
+		new Setting(el).setName('Left out').setHeading();
+		new Setting(el)
+			.setName('Excluded folders')
+			.setDesc('One per line. Notes here never appear in the garden, lists or checks (template folders, for example).')
+			.addTextArea((t) => t.setValue(s.excludedFolders.join('\n')).onChange(async (v) => {
+				s.excludedFolders = v.split('\n').map((x) => x.trim()).filter(Boolean);
+				await this.save();
+			}));
+		new Setting(el)
+			.setName('Excluded tags')
+			.setDesc('One per line, without “#”. Notes with these tags (or tags nested under them) are left out.')
+			.addTextArea((t) => t.setValue(s.excludedTags.join('\n')).onChange(async (v) => {
+				s.excludedTags = v.split('\n').map((x) => x.trim().replace(/^#/, '')).filter(Boolean);
+				await this.save();
+			}));
+
+		new Setting(el).setName('Garden').setHeading();
+		new Setting(el)
+			.setName('Ground')
+			.setDesc('Isometric tiles, or a flat diamond (a square grid turned 45°).')
+			.addDropdown((d) => d.addOptions({ isometric: 'Isometric', flat: 'Flat diamond' }).setValue(s.tilt)
+				.onChange(async (v) => { s.tilt = v as Tilt; await this.save(); }));
+		new Setting(el)
+			.setName('Default arrangement')
+			.addDropdown((d) => d.addOptions({
+				random: 'Scattered (random)', status: 'By status', folder: 'By folder', modified: 'By last modified', created: 'By created',
+			}).setValue(s.arrangement).onChange(async (v) => { s.arrangement = v as Arrangement; await this.save(); }));
+		new Setting(el)
+			.setName('Show unplanted notes')
+			.setDesc('Draw notes in watched folders that have no status as bare soil. (They always show when you filter for “Unplanted”.)')
+			.addToggle((t) => t.setValue(s.showUnplanted).onChange(async (v) => { s.showUnplanted = v; await this.save(); }));
+		new Setting(el)
+			.setName('Notes in the sidebar’s “To tend” list')
+			.addSlider((sl) => sl.setLimits(3, 30, 1).setValue(s.sidebarTendCount).setDynamicTooltip()
+				.onChange(async (v) => { s.sidebarTendCount = v; await this.save(); }));
+		new Setting(el)
+			.setName('Status bar')
+			.setDesc('Show the current note’s status in the status bar (click it to change the status).')
+			.addToggle((t) => t.setValue(s.statusBar).onChange(async (v) => { s.statusBar = v; await this.save(); }));
+
+		new Setting(el).setName('Statuses').setHeading()
+			.setDesc('The growth stages, in order. “Grows into” is where the Grow command takes a note. The tag is what gets written to frontmatter; matching ignores case and emoji, so “garden/sapling” also counts as a sapling.');
+		s.statuses.forEach((st, i) => {
+			const box = el.createDiv({ cls: 'pg-setting-status' });
+			const head = new Setting(box).setName(`${st.emoji} ${st.name}`);
+			statusIcon(this.app, head.nameEl, st, 20, 'pg-setting-icon');
+			head.addExtraButton((b) => b.setIcon('arrow-up').setTooltip('Move up').setDisabled(i === 0).onClick(async () => {
+				[s.statuses[i - 1], s.statuses[i]] = [s.statuses[i], s.statuses[i - 1]];
+				await this.save(true);
+			}));
+			head.addExtraButton((b) => b.setIcon('trash').setTooltip('Delete this status').onClick(async () => {
+				s.statuses.splice(i, 1);
+				await this.save(true);
+			}));
+			new Setting(box).setName('Name and emoji')
+				.addText((t) => t.setValue(st.name).onChange(async (v) => { st.name = v; await this.save(); }))
+				.addText((t) => { t.inputEl.addClass('pg-emoji-input'); t.setValue(st.emoji).onChange(async (v) => { st.emoji = v; await this.save(); }); });
+			new Setting(box).setName('Tag')
+				.addText((t) => t.setValue(st.tag).onChange(async (v) => { st.tag = v.trim().replace(/^#/, ''); await this.save(); }));
+			new Setting(box).setName('Image').setDesc('A vault image; the emoji is used when empty.')
+				.addSearch((t) => {
+					t.setValue(st.icon).setPlaceholder('path/to/icon.png');
+					new ImageSuggest(this.app, t.inputEl, async (v) => { st.icon = v; await this.save(); });
+					t.onChange(async (v) => { st.icon = v.trim(); await this.save(); });
+				})
+				.addSlider((sl) => sl.setLimits(0.4, 1.6, 0.1).setValue(st.scale).setDynamicTooltip()
+					.onChange(async (v) => { st.scale = v; await this.save(); }));
+			new Setting(box).setName('Grows into')
+				.addDropdown((d) => {
+					d.addOption('', '— doesn’t grow —');
+					for (const o of s.statuses) if (o.id !== st.id) d.addOption(o.id, `${o.emoji} ${o.name}`);
+					d.setValue(st.growsInto).onChange(async (v) => { st.growsInto = v; await this.save(); });
+				});
+			new Setting(box).setName('Action label').setDesc('What the change-status menu calls setting this status.')
+				.addText((t) => t.setValue(st.verb).onChange(async (v) => { st.verb = v; await this.save(); }));
+			new Setting(box).setName('Description')
+				.addText((t) => t.setValue(st.description).onChange(async (v) => { st.description = v; await this.save(); }));
+			new Setting(box).setName('Draw in the garden').setDesc('Off: the notes still show in the list, just not in the picture.')
+				.addToggle((t) => t.setValue(st.showInGarden).onChange(async (v) => { st.showInGarden = v; await this.save(); }));
+		});
+		new Setting(el)
+			.addButton((b) => b.setButtonText('Add status').onClick(async () => {
+				let id = 'status', n = 1;
+				while (s.statuses.some((x) => x.id === id)) id = `status${++n}`;
+				s.statuses.push(blankStatus(id));
+				await this.save(true);
+			}))
+			.addButton((b) => b.setButtonText('Reset statuses to defaults').setWarning().onClick(async () => {
+				s.statuses = structuredClone(DEFAULT_SETTINGS.statuses);
+				await this.save(true);
+			}));
+	}
+}
