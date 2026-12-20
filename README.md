@@ -48,7 +48,7 @@ without one, its emoji is used.
   stages it moves on to, and a strip of every status in the same order (current one outlined),
   garden counts, and a "to tend" list of the longest-untouched saplings and notes to prune (or a
   random handful).
-- **One command to change a status** (*Change garden status…*): every status in the same order
+- **One command to change a status** (*Change this note’s garden status…*): every status in the same order
   every time (the order in settings), numbered so 1–9 picks one. The current status is marked,
   the stages this note moves on to are tagged (*Grow*, *Revise*, *Revive*, or *Plant* for a note
   without one), and the first of them is preselected, so Enter grows the note. Right-click menus

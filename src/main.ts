@@ -137,7 +137,7 @@ export default class PersonalGardenPlugin extends Plugin {
 
 		this.addCommand({
 			id: 'change-status',
-			name: 'Change garden status…',
+			name: 'Change this note’s garden status…',
 			checkCallback: (checking) => {
 				const f = this.activeNote();
 				if (!f) return false;
