@@ -5,7 +5,7 @@ An Obsidian plugin for tending a **private digital garden**: every note can carr
 and helps you grow the ones that need work. It isn't for publishing a website. It's for keeping
 track of the thoughts in your vault that still need developing.
 
-> **Status:** 0.1.7, beta. Install with [BRAT](https://github.com/TfTHacker/obsidian42-brat):
+> **Status:** 0.1.8, beta. Install with [BRAT](https://github.com/TfTHacker/obsidian42-brat):
 > *Add beta plugin* → `Tigertenzin/obsidian-personal-garden`.
 
 ## Growth stages
