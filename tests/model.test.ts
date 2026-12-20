@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_STATUSES } from '../src/settings';
-import { arrange, diamondLayout, EMPTY_FILTER, GardenNote, matchesFilter, sortNotes, UNPLANTED } from '../src/model';
+import { arrange, diamondLayout, nearestPoint, EMPTY_FILTER, GardenNote, matchesFilter, sortNotes, UNPLANTED } from '../src/model';
 import { parseBlock } from '../src/blockOptions';
 
 const note = (path: string, status: string, extra: Partial<GardenNote> = {}): GardenNote => ({
@@ -84,5 +84,25 @@ describe('code block options', () => {
 	});
 	it('has sensible defaults', () => {
 		expect(parseBlock('', DEFAULT_STATUSES)).toEqual({ statuses: [], folder: '', tag: '', arrange: null, size: 0, legend: true });
+	});
+});
+
+describe('hover hit-testing', () => {
+	const pts = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 5, y: 5 }];
+	it('picks the nearest point, or none out of reach', () => {
+		expect(nearestPoint(pts, 1, 1, 8)).toBe(0);
+		expect(nearestPoint(pts, 9, -1, 8)).toBe(1);
+		expect(nearestPoint(pts, 5, 4, 8)).toBe(2);
+		expect(nearestPoint(pts, 50, 50, 8)).toBe(-1);
+		expect(nearestPoint([], 0, 0, 8)).toBe(-1);
+	});
+	it('covers the whole diamond: every point between neighbours belongs to some note', () => {
+		const l = diamondLayout(100, 20, 0.5);
+		const centers = l.cells.map((c) => ({ x: c.x + 10, y: c.y + 5 }));
+		// Walk diagonally across the middle: never a gap.
+		for (let t = 0; t <= 1; t += 0.01) {
+			const x = l.width * (0.25 + 0.5 * t), y = l.height * (0.25 + 0.5 * t);
+			expect(nearestPoint(centers, x, y, 15)).toBeGreaterThanOrEqual(0);
+		}
 	});
 });

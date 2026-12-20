@@ -110,8 +110,8 @@ export class GardenSettingTab extends PluginSettingTab {
 
 		new Setting(el).setName('Garden').setHeading();
 		new Setting(el)
-			.setName('Ground')
-			.setDesc('Isometric tiles, or a flat diamond (a square grid turned 45°).')
+			.setName('Shape')
+			.setDesc('Isometric (a wide, low diamond), or a flat diamond (a square grid turned 45°).')
 			.addDropdown((d) => d.addOptions({ isometric: 'Isometric', flat: 'Flat diamond' }).setValue(s.tilt)
 				.onChange(async (v) => { s.tilt = v as Tilt; await this.save(); }));
 		new Setting(el)

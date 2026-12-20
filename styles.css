@@ -1,16 +1,10 @@
 /* Personal Garden */
 
 body {
-	--pg-ground-1: #b9d98a;
-	--pg-ground-2: #a8cf78;
-	--pg-ground-edge: rgba(70, 110, 40, 0.35);
 	--pg-soil: #8a6142;
 	--pg-soil-dark: #6b4a31;
 }
 .theme-dark {
-	--pg-ground-1: #3d5a33;
-	--pg-ground-2: #36512d;
-	--pg-ground-edge: rgba(0, 0, 0, 0.35);
 	--pg-soil: #7a573b;
 	--pg-soil-dark: #5a3f2a;
 }
@@ -168,34 +162,20 @@ body {
 	flex: none;
 	margin: 0 auto;
 }
-.pg-ground {
-	position: absolute;
-	inset: 0;
-	filter: drop-shadow(0 3px 0 var(--pg-ground-edge));
-}
-.pg-tile {
-	position: absolute;
-	width: var(--pg-tile-w);
-	height: var(--pg-tile-h);
-	background: var(--pg-ground-1);
-	clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
-	/* Overlap a hair so no seams show between tiles. */
-	transform: scale(1.04);
-}
-.pg-tile.is-alt {
-	background: var(--pg-ground-2);
-}
 .pg-sprite {
 	position: absolute;
 	display: flex;
 	align-items: flex-end;
 	justify-content: center;
-	cursor: pointer;
-	text-decoration: none !important;
-	transition: transform 0.12s ease, opacity 0.2s ease, filter 0.2s ease;
+	/* The field does the hit-testing (nearest plant to the pointer); see render.ts. */
+	pointer-events: none;
+	transition: transform 0.1s ease, opacity 0.2s ease, filter 0.2s ease;
 	transform-origin: 50% 100%;
 }
-.pg-sprite:hover {
+.pg-field.is-pointing {
+	cursor: pointer;
+}
+.pg-sprite.is-hover {
 	transform: scale(1.35);
 	z-index: 9999 !important;
 	filter: drop-shadow(0 0 2px var(--background-primary));
@@ -204,9 +184,42 @@ body {
 	opacity: 0.18;
 	filter: grayscale(1);
 }
-.pg-sprite.is-dim:hover {
-	opacity: 0.8;
+.pg-sprite.is-dim.is-hover {
+	opacity: 0.85;
 	filter: none;
+}
+/* The garden's own tooltip, above the hovered plant. */
+.pg-tip {
+	position: absolute;
+	z-index: 10000;
+	transform: translate(-50%, -100%);
+	pointer-events: none;
+	opacity: 0;
+	transition: opacity 0.08s ease;
+	max-width: 280px;
+	padding: 4px 8px;
+	border-radius: var(--radius-s);
+	background: var(--background-primary);
+	border: 1px solid var(--background-modifier-border);
+	color: var(--text-normal);
+	box-shadow: var(--shadow-s);
+	font-size: var(--font-ui-smaller);
+	line-height: 1.35;
+	text-align: center;
+	white-space: normal;
+}
+.pg-tip.is-below {
+	transform: translate(-50%, 0);
+}
+.pg-tip.is-shown {
+	opacity: 1;
+}
+.pg-tip-name {
+	font-weight: var(--font-semibold);
+	color: var(--text-normal);
+}
+.pg-tip-meta {
+	color: var(--text-muted);
 }
 .pg-sprite .pg-icon {
 	width: 100%;
@@ -329,7 +342,7 @@ body {
 	height: 52px;
 	flex: none;
 	border-radius: 10px;
-	background: var(--pg-ground-1);
+	background: var(--background-secondary);
 	padding-bottom: 4px;
 }
 .pg-current-name {

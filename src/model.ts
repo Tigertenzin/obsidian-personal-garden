@@ -180,3 +180,19 @@ export function sortNotes(
 	const out = [...notes].sort((a, b) => c(a, b) || a.name.localeCompare(b.name));
 	return desc ? out.reverse() : out;
 }
+
+/** Index of the point nearest (x, y) within `reach` px, or -1. Ties go to the later point (drawn on top). */
+export function nearestPoint(points: { x: number; y: number }[], x: number, y: number, reach: number): number {
+	let best = -1;
+	let bestD = reach * reach;
+	for (let i = 0; i < points.length; i++) {
+		const dx = points[i].x - x;
+		const dy = points[i].y - y;
+		const d = dx * dx + dy * dy;
+		if (d <= bestD) {
+			bestD = d;
+			best = i;
+		}
+	}
+	return best;
+}
