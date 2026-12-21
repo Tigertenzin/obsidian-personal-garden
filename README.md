@@ -43,16 +43,18 @@ mound of soil for unplanted notes, all drawn for this plugin), or each status's 
   status. Hovering picks the plant nearest the pointer, so moving in any direction (diagonally
   too, with a trackpad on an iPad) never lands between plants or flickers; taps work the same way.
   Arrange scattered, by status, folder or date; reshuffle; zoom.
-- **A floating panel** like the graph view's (gear button in the garden's corner), with
-  collapsible sections, each with a reset button (✕ at the top right closes it):
-  - **Filters**: search (name, folder, `#tag`), growth stages (tick any), folders and tags
-    (pick from suggestions; a note in any of them matches), include unplanted notes, hide
-    instead of dim, quick filters (*Needs tending*, *Lonely saplings*, *Unplanted*…), and how to
-    arrange the garden, sort the list and group it.
-  - **Display**: icons (your images, line art or emoji), shape (isometric, diamond or square),
-    spacing, zoom, grass ground, reshuffle.
-  Everything is remembered after closing the garden. Zoom with the wheel, a trackpad pinch or a
-  two-finger pinch; the garden stays centred (no panning). Click the zoom badge to fit it again.
+- **Status buttons** above the garden, one per stage with its count: click to show only that
+  stage, shift-click to add more; with a folder, tag or search filter on, each shows
+  matching/total. *Clear filters* appears whenever anything is filtered.
+- **Display** (above the garden): icons (your images, line art or emoji), shape (isometric,
+  diamond or square), spacing, zoom, grass ground.
+- **Filter** and **Sort** (below the garden, right above the list they act on): search (name,
+  folder, `#tag`), folders and tags (pick from suggestions; a note in any of them matches), quick
+  filters (*Needs tending*, *Lonely saplings*, *Unplanted*…), include unplanted notes, hide instead
+  of dim; sort and group the list, arrange the garden, reshuffle. Each row has its own reset
+  button, and everything is remembered after closing the garden. Zoom with the wheel, a trackpad
+  pinch or a two-finger pinch; the garden stays centred (no panning). Click the zoom badge to fit
+  it again.
 - **The list** under the garden: sortable by status, name, folder, links, modified or created,
   optionally grouped by status or folder. Click the icon to change a note's status.
 - **The sidebar** (*Open the garden sidebar*): the current note's stage, big buttons for the
