@@ -84,6 +84,7 @@ export interface GardenSettings {
 	iconStyle: IconStyle;
 	/** Room between plants: tile width = icon size × spacing. */
 	spacing: number;
+	/** The garden page's filters and view. Kept per device, not in the synced settings file. */
 	page: GardenPageState;
 	/** Emoji for notes in watched folders without a status, when Icons is "Emoji". */
 	unplantedEmoji: string;
@@ -176,17 +177,24 @@ export function withDefaults(saved: Partial<GardenSettings> | null | undefined):
 		} else if (!Array.isArray(g)) merged.growsInto = [];
 		return merged;
 	});
-	s.page = { ...structuredClone(DEFAULT_PAGE_STATE), ...(s.page ?? {}) };
-	s.page.filter = normalizeFilter(s.page.filter);
-	// Left over from 0.1.8–0.1.9's floating panel.
-	const old = s.page as unknown as Record<string, unknown>;
-	delete old.panelOpen;
-	delete old.sections;
-	delete old.panelCollapsed;
-	delete old.displayOpen;
-	s.page.open = { ...DEFAULT_PAGE_STATE.open, ...(s.page.open ?? {}) };
+	s.page = normalizePageState(s.page);
 	if (!['isometric', 'flat', 'square'].includes(s.tilt)) s.tilt = 'isometric';
 	return s;
+}
+
+/**
+ * Fills in a saved garden page state. Since 0.1.12 it's kept per device (see main.ts); before, it
+ * was in the synced settings, which is where a device without its own copy yet starts from.
+ */
+export function normalizePageState(saved: unknown): GardenPageState {
+	const raw = (saved && typeof saved === 'object' ? saved : {}) as Partial<GardenPageState> & Record<string, unknown>;
+	const page: GardenPageState = { ...structuredClone(DEFAULT_PAGE_STATE), ...raw };
+	page.filter = normalizeFilter(page.filter);
+	page.open = { ...DEFAULT_PAGE_STATE.open, ...(raw.open ?? {}) };
+	// Left over from 0.1.8–0.1.9's floating panel and the unreleased Display fold.
+	const old = page as unknown as Record<string, unknown>;
+	for (const k of ['panelOpen', 'sections', 'panelCollapsed', 'displayOpen']) delete old[k];
+	return page;
 }
 
 export function blankStatus(id: string): GardenStatus {

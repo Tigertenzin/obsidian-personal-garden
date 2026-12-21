@@ -1,5 +1,5 @@
 import { Menu, Notice, Plugin, TAbstractFile, TFile, WorkspaceLeaf } from 'obsidian';
-import { GardenSettings, GardenStatus, withDefaults } from './settings';
+import { GardenSettings, GardenStatus, normalizePageState, withDefaults } from './settings';
 import { GardenIndex } from './garden';
 import { GardenFilter, hash, SortKey } from './model';
 import { GARDEN_VIEW, GardenView } from './views/GardenView';
@@ -11,6 +11,9 @@ import { AutoPlanter } from './planter';
 import { addStatusItems, openNote, setIconStyle, statusIcon } from './ui';
 import { watchedFolderFor } from './status';
 
+/** localStorage key (per vault, per device) for the garden page's view. */
+const PAGE_STATE_KEY = 'personal-garden-page';
+
 export default class PersonalGardenPlugin extends Plugin {
 	settings!: GardenSettings;
 	index!: GardenIndex;
@@ -19,6 +22,11 @@ export default class PersonalGardenPlugin extends Plugin {
 
 	async onload(): Promise<void> {
 		this.settings = withDefaults(await this.loadData());
+		// The garden page's view (filters, sort, zoom, folded rows) is this device's own; a device
+		// without one yet starts from the one last kept in the synced settings.
+		const local: unknown = this.app.loadLocalStorage(PAGE_STATE_KEY);
+		if (local) this.settings.page = normalizePageState(local);
+		else this.app.saveLocalStorage(PAGE_STATE_KEY, this.settings.page);
 		setIconStyle(this.settings.iconStyle, this.settings.unplantedEmoji);
 		this.index = new GardenIndex(this.app, () => this.settings);
 		this.planter = new AutoPlanter(this);
@@ -63,13 +71,16 @@ export default class PersonalGardenPlugin extends Plugin {
 		this.planter.unload();
 	}
 
-	/** Saves the garden page's remembered filters and view (no redraw needed: the page already shows them). */
+	/** Saves the garden page's remembered filters and view, on this device only (no redraw needed). */
 	async savePageState(): Promise<void> {
-		await this.saveData(this.settings);
+		this.app.saveLocalStorage(PAGE_STATE_KEY, this.settings.page);
 	}
 
 	async saveSettings(): Promise<void> {
-		await this.saveData(this.settings);
+		// Everything but the page's view, which is per device (see savePageState).
+		const { page, ...synced } = this.settings;
+		this.app.saveLocalStorage(PAGE_STATE_KEY, page);
+		await this.saveData(synced);
 		setIconStyle(this.settings.iconStyle, this.settings.unplantedEmoji);
 		this.index.invalidate();
 		this.updateStatusBar();

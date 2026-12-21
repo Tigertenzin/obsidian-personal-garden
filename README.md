@@ -53,7 +53,8 @@ mound of soil for unplanted notes, all drawn for this plugin), or each status's 
   filters (*Needs tending*, *Lonely saplings*, *Unplanted*…), include unplanted notes, hide instead
   of dim; sort and group the list, arrange the garden, reshuffle. Each row has its own reset
   button and folds with its chevron (showing a short summary instead), and everything is
-  remembered after closing the garden. Zoom with the wheel, a trackpad
+  remembered after closing the garden (on each device separately: filters, sorting, zoom
+  and folded rows aren't synced, so the phone and the desktop each keep their own). Zoom with the wheel, a trackpad
   pinch or a two-finger pinch; the garden stays centred (no panning), and its box grows taller
   with it until the garden reaches the left and right edges. Click the zoom badge to fit
   it again.
