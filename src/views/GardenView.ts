@@ -377,7 +377,9 @@ export class GardenView extends ItemView implements ControlsHost {
 		head.createDiv({ cls: 'pg-spacer' });
 		const statuses = this.plugin.settings.statuses;
 		const sorted = sortNotes(matching, this.page.sort, this.page.desc, statuses);
-		const table = el.createEl('table', { cls: 'pg-table' });
+		// The sort key decides which detail the note's second line shows once its column is hidden
+		// (on narrow panes, see the container queries in styles.css).
+		const table = el.createEl('table', { cls: `pg-table pg-sort-${this.page.sort}` });
 		const thead = table.createEl('thead').createEl('tr');
 		const cols: [SortKey, string][] = [['status', ''], ['name', 'Note'], ['folder', 'Folder'], ['links', 'Links'], ['modified', 'Modified'], ['created', 'Created']];
 		for (const [key, label] of cols) {
@@ -459,6 +461,13 @@ export class GardenView extends ItemView implements ControlsHost {
 			evt.preventDefault();
 			void openNote(this.app, n.path, evt);
 		});
+		// Shown under the name on narrow panes, where the Folder and later columns are hidden.
+		const meta = nameTd.createDiv({ cls: 'pg-row-meta' });
+		meta.createSpan({ cls: 'pg-meta-folder', text: n.folder || '/' });
+		const extra = this.page.sort === 'links' ? `${n.links} link${n.links === 1 ? '' : 's'}`
+			: this.page.sort === 'created' ? `created ${relativeTime(n.ctime)}`
+				: relativeTime(n.mtime);
+		meta.createSpan({ cls: 'pg-meta-extra', text: extra });
 		link.addEventListener('mouseover', (evt) => {
 			this.app.workspace.trigger('hover-link', { event: evt, source: GARDEN_VIEW, hoverParent: this, targetEl: link, linktext: n.path });
 		});

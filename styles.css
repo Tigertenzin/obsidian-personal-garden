@@ -814,3 +814,80 @@ body {
 .pg-controls-display .pg-ctl-row {
 	border-bottom: none;
 }
+
+/* ---- the list on narrow panes (phones, or a narrow pane on desktop) ---- */
+.pg-list {
+	container-type: inline-size;
+	min-width: 0;
+}
+.pg-col-name a {
+	overflow-wrap: anywhere;
+}
+.pg-row-meta {
+	display: none;
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	overflow-wrap: anywhere;
+}
+.pg-row-meta > span {
+	display: none;
+}
+.pg-row-meta > span + span::before {
+	content: " · ";
+}
+.pg-chip-item {
+	max-width: 100%;
+	min-width: 0;
+}
+.pg-chip-item > span:first-child {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.pg-ctl-body,
+.pg-ctl-picker,
+.pg-ctl-picker .pg-chips {
+	min-width: 0;
+	max-width: 100%;
+}
+/* Below 640px: Folder, Links and Created columns go; the folder moves under the note's name
+   (with the links or created date when the list is sorted by them). */
+@container (max-width: 640px) {
+	.pg-table .pg-col-folder,
+	.pg-table .pg-col-links,
+	.pg-table .pg-col-created {
+		display: none;
+	}
+	.pg-row-meta,
+	.pg-row-meta > .pg-meta-folder {
+		display: block;
+	}
+	.pg-row-meta > .pg-meta-folder {
+		display: inline;
+	}
+	.pg-sort-links .pg-row-meta > .pg-meta-extra,
+	.pg-sort-created .pg-row-meta > .pg-meta-extra {
+		display: inline;
+	}
+}
+/* Below 420px: a plain list, icon and name with one grey line under it. */
+@container (max-width: 420px) {
+	.pg-table thead,
+	.pg-table .pg-col-modified {
+		display: none;
+	}
+	.pg-row-meta > .pg-meta-extra {
+		display: inline;
+	}
+	.pg-table td {
+		padding-top: 5px;
+		padding-bottom: 5px;
+	}
+}
+.pg-list-count {
+	white-space: nowrap;
+}
+.pg-list-desc {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
