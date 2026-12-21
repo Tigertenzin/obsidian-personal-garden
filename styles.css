@@ -273,9 +273,10 @@ body {
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
-.pg-status-btn {
+.pg-status-icon {
+	display: inline-flex;
+	align-items: center;
 	padding: 2px 4px;
-	height: auto;
 }
 .pg-group-row td {
 	padding-top: 14px;

@@ -59,7 +59,7 @@ mound of soil for unplanted notes, all drawn for this plugin), or each status's 
   with it until the garden reaches the left and right edges. Click the zoom badge to fit
   it again.
 - **The list** under the garden: sortable by status, name, folder, links, modified or created,
-  optionally grouped by status or folder. Click the icon to change a note's status.
+  optionally grouped by status or folder. Right-click a note to change its status (clicking or tapping its icon does nothing, so a status is never changed by accident).
 - **The sidebar** (*Open the garden sidebar*): the current note's stage, big buttons for the
   stages it moves on to, and a strip of every status in the same order (current one outlined),
   garden counts, and a "to tend" list of the longest-untouched saplings and notes to prune (or a

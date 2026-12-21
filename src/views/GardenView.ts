@@ -1,6 +1,6 @@
 // The garden page: status buttons with their counts, display options, the garden in its own box
 // (zoomable, always centred), filter and sort controls, and a sortable list of the notes below.
-import { debounce, ItemView, Menu, setIcon, setTooltip, TFile, WorkspaceLeaf } from 'obsidian';
+import { debounce, ItemView, Menu, Platform, setIcon, setTooltip, TFile, WorkspaceLeaf } from 'obsidian';
 import type PersonalGardenPlugin from '../main';
 import {
 	countByStatus, EMPTY_FILTER, fitIconSize, GardenFilter, GardenNote, isEmptyFilter, matchesFilter, normalizeFilter,
@@ -455,13 +455,12 @@ export class GardenView extends ItemView implements ControlsHost {
 		const tr = tbody.createEl('tr', { cls: 'pg-row', attr: { 'data-path': n.path } });
 		const status = n.status === UNPLANTED ? UNPLANTED : this.plugin.index.statusById(n.status);
 		const stTd = tr.createEl('td', { cls: 'pg-col-status' });
-		const btn = stTd.createEl('button', { cls: 'pg-status-btn clickable-icon' });
-		statusIcon(this.app, btn, status, 18);
-		setTooltip(btn, `${status === UNPLANTED ? 'Unplanted' : status?.name ?? n.status}: click to change`);
-		btn.addEventListener('click', (evt) => {
-			evt.stopPropagation();
-			this.rowMenu(evt, n);
-		});
+		// Just an icon: a click (or tap) does nothing, so a status is never changed by accident;
+		// right-clicking the row (the icon included) opens the change-status menu.
+		const icon = stTd.createSpan({ cls: 'pg-status-icon' });
+		statusIcon(this.app, icon, status, 18);
+		const stName = status === UNPLANTED ? 'Unplanted' : status?.name ?? n.status;
+		setTooltip(icon, Platform.isMobile ? stName : `${stName}: right-click to change`);
 		const nameTd = tr.createEl('td', { cls: 'pg-col-name' });
 		const link = nameTd.createEl('a', { cls: 'internal-link', text: n.name, attr: { href: n.path, 'data-href': n.path } });
 		link.addEventListener('click', (evt) => {
