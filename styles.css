@@ -14,7 +14,6 @@ body {
 	--pg-soil: #7a573b;
 	--pg-soil-dark: #5a3f2a;
 }
-
 /* ---- icons ---- */
 .pg-icon {
 	display: inline-flex;
@@ -49,7 +48,6 @@ body {
 	background: radial-gradient(ellipse at 50% 30%, var(--pg-soil) 0%, var(--pg-soil-dark) 100%);
 	margin-bottom: 8%;
 }
-
 /* ---- garden page ---- */
 .pg-view {
 	padding: 0 !important;
@@ -108,7 +106,6 @@ body {
 .pg-chip-clear {
 	color: var(--text-muted);
 }
-
 .pg-garden {
 	display: flex;
 	justify-content: center;
@@ -120,7 +117,6 @@ body {
 	color: var(--text-muted);
 	text-align: center;
 }
-
 /* The picture: absolutely placed tiles and sprites. */
 .pg-field {
 	position: relative;
@@ -211,7 +207,6 @@ body {
 .pg-sprite .pg-icon {
 	width: 100%;
 }
-
 /* The list. */
 .pg-list {
 	padding: 0 16px 40px;
@@ -297,7 +292,6 @@ body {
 	display: block;
 	margin: 12px auto;
 }
-
 /* ---- sidebar ---- */
 .pg-sidebar {
 	padding: 10px 12px !important;
@@ -430,14 +424,12 @@ body {
 	text-decoration: none;
 	cursor: pointer;
 }
-
 /* ---- status bar ---- */
 .pg-statusbar {
 	display: inline-flex;
 	align-items: center;
 	gap: 4px;
 }
-
 /* ---- modals ---- */
 .pg-suggestion {
 	display: flex !important;
@@ -494,7 +486,6 @@ body {
 	margin-left: auto;
 	white-space: nowrap;
 }
-
 /* ---- code block ---- */
 .pg-block .pg-garden {
 	padding: 4px 0 8px;
@@ -502,7 +493,6 @@ body {
 .pg-block-legend {
 	margin-top: 4px;
 }
-
 /* ---- settings ---- */
 .pg-setting-status {
 	border: 1px solid var(--background-modifier-border);
@@ -532,7 +522,6 @@ body {
 	gap: 4px;
 	white-space: nowrap;
 }
-
 /* change-status list */
 .pg-suggestion-key {
 	width: 1.2em;
@@ -564,7 +553,6 @@ body {
 	color: var(--text-accent);
 	font-weight: var(--font-semibold);
 }
-
 /* sidebar status strip */
 .pg-status-strip {
 	display: flex;
@@ -590,13 +578,11 @@ body {
 	width: 16px;
 	height: 16px;
 }
-
 /* Emoji are as wide as they are tall: draw them smaller in the garden so neighbours don't pile up. */
 .pg-sprite .pg-icon-emoji {
 	font-size: calc(var(--pg-icon-size) * 0.6);
 	align-items: flex-end;
 }
-
 /* Excluded folders / tags: chips under the search box. */
 .pg-list-picker {
 	border-bottom: none;
@@ -651,7 +637,6 @@ body {
 	justify-content: space-between;
 	gap: 12px;
 }
-
 /* ---- the garden box (stage), like the graph view's canvas ---- */
 .pg-stage {
 	position: relative;
@@ -699,188 +684,12 @@ body {
 .pg-zoom-badge.is-fit {
 	opacity: 0.5;
 }
-.pg-panel-open {
-	position: absolute;
-	top: 8px;
-	right: 8px;
-	z-index: 20;
-}
-
-/* ---- the floating panel ---- */
-.pg-panel {
-	position: absolute;
-	top: 8px;
-	right: 8px;
-	z-index: 30;
-	width: 270px;
-	max-width: calc(100% - 16px);
-	max-height: calc(100% - 16px);
-	overflow-y: auto;
-	padding: 4px 10px 8px;
-	background: var(--background-primary);
-	border: 1px solid var(--background-modifier-border);
-	border-radius: var(--radius-m, 8px);
-	box-shadow: var(--shadow-s);
-	font-size: var(--font-ui-small);
-}
-.pg-panel-btn {
-	padding: 4px;
-}
-.pg-panel-btn svg {
-	width: 15px;
-	height: 15px;
-}
-.pg-panel-section + .pg-panel-section {
-	border-top: 1px solid var(--background-modifier-border);
-}
-.pg-panel-head {
-	display: flex;
-	align-items: center;
-	gap: 4px;
-	padding: 6px 0;
-	cursor: pointer;
-	user-select: none;
-}
-.pg-panel-chevron {
-	display: flex;
-	color: var(--text-faint);
-	transition: transform 0.12s ease;
-}
-.pg-panel-chevron svg {
-	width: 14px;
-	height: 14px;
-}
-.pg-panel-section.is-collapsed .pg-panel-chevron {
-	transform: rotate(-90deg);
-}
-.pg-panel-section.is-collapsed .pg-panel-body {
-	display: none;
-}
-.pg-panel-title {
-	flex: 1;
-	font-weight: var(--font-semibold);
-}
-.pg-panel-reset {
-	opacity: 0.6;
-}
-.pg-panel-body {
-	padding-bottom: 6px;
-}
-.pg-panel .setting-item {
-	padding: 6px 0;
-	border-top: none;
-	gap: 8px;
-}
-.pg-panel .setting-item-name {
-	font-size: var(--font-ui-small);
-}
 /* Short names (Zoom, Spacing…) are never squeezed out by a wide control; long ones wrap. */
-.pg-panel .setting-item-info {
-	min-width: 5em;
-	margin-right: 0;
-}
-.pg-panel .setting-item-control {
-	min-width: 0;
-	flex-shrink: 1;
-	justify-content: flex-end;
-}
-.pg-panel .setting-item-description {
-	font-size: var(--font-ui-smaller);
-	padding-top: 0;
-}
-.pg-panel .setting-item-control select,
-.pg-panel .setting-item-control .dropdown {
-	max-width: 130px;
-	font-size: var(--font-ui-smaller);
-}
-.pg-panel .setting-item-control input[type="range"] {
-	width: auto;
-	flex: 1 1 60px;
-	min-width: 40px;
-	max-width: 110px;
-}
-.pg-panel-search {
-	position: relative;
-	display: flex;
-	align-items: center;
-	margin: 2px 0 6px;
-}
-.pg-panel-search input {
-	width: 100%;
-	padding-left: 28px;
-}
-.pg-panel-search .pg-search-icon {
-	position: absolute;
-	left: 8px;
-	display: flex;
-	color: var(--text-faint);
-	pointer-events: none;
-}
-.pg-panel-search .pg-search-icon svg {
-	width: 14px;
-	height: 14px;
-}
-.pg-panel-label {
-	margin: 8px 0 4px;
-	font-size: var(--font-ui-smaller);
-	font-weight: var(--font-semibold);
-	color: var(--text-muted);
-	text-transform: uppercase;
-	letter-spacing: 0.04em;
-}
-.pg-panel-input {
-	width: 100%;
-	margin-bottom: 4px;
-}
 .pg-chips.is-compact {
 	padding: 0 0 4px;
 	border-bottom: none;
 	margin: 0;
 	gap: 4px;
-}
-.pg-stage-rows {
-	display: flex;
-	flex-direction: column;
-}
-.pg-stage-row {
-	display: flex;
-	align-items: center;
-	gap: 6px;
-	padding: 2px 4px;
-	border-radius: var(--radius-s, 4px);
-	cursor: pointer;
-}
-.pg-stage-row:hover {
-	background: var(--background-modifier-hover);
-}
-.pg-stage-row.is-off {
-	opacity: 0.55;
-}
-.pg-stage-check {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	width: 14px;
-	height: 14px;
-	flex: none;
-	border: 1px solid var(--background-modifier-border-hover, var(--background-modifier-border));
-	border-radius: 3px;
-}
-.pg-stage-row.is-on .pg-stage-check {
-	background: var(--interactive-accent);
-	border-color: var(--interactive-accent);
-	color: var(--text-on-accent);
-}
-.pg-stage-check svg {
-	width: 11px;
-	height: 11px;
-}
-.pg-stage-name {
-	flex: 1;
-}
-.pg-stage-count {
-	color: var(--text-faint);
-	font-variant-numeric: tabular-nums;
 }
 .pg-zoom-label {
 	min-width: 3em;
@@ -888,23 +697,10 @@ body {
 	color: var(--text-muted);
 	font-variant-numeric: tabular-nums;
 }
-
-/* Panel rows: no card background or borders of their own (some themes give setting rows one). */
-.pg-panel .setting-item,
-.pg-panel .setting-item:hover {
-	background: none !important;
-	box-shadow: none !important;
-	border: none !important;
-	border-radius: 0 !important;
-	margin: 0 !important;
-	padding-left: 0 !important;
-	padding-right: 0 !important;
-}
 .pg-header {
 	padding-bottom: 0;
 }
-
-/* ---- the controls bar between the garden and the list ---- */
+/* ---- the controls: Display above the garden, Filter and Sort below it ---- */
 .pg-controls {
 	max-width: 1100px;
 	margin: 10px auto 4px;
@@ -931,26 +727,14 @@ body {
 .pg-ctl-label > span:first-child {
 	flex: 0 1 auto;
 }
-.pg-ctl-label.is-clickable {
-	cursor: pointer;
-}
 .pg-ctl-label .pg-ctl-reset {
 	margin-left: auto;
 	padding: 3px;
 	opacity: 0.55;
 }
-.pg-ctl-label .pg-ctl-reset svg,
-.pg-ctl-chevron svg {
+.pg-ctl-label .pg-ctl-reset svg {
 	width: 14px;
 	height: 14px;
-}
-.pg-ctl-chevron {
-	display: flex;
-	color: var(--text-faint);
-	transition: transform 0.12s ease;
-}
-.pg-ctl-row.is-collapsed .pg-ctl-chevron {
-	transform: rotate(-90deg);
 }
 .pg-ctl-body {
 	flex: 1;
@@ -1021,4 +805,12 @@ body {
 }
 .pg-ctl-field select.dropdown {
 	max-width: 170px;
+}
+.pg-controls-display {
+	max-width: none;
+	margin: 4px 16px 0;
+	padding: 0;
+}
+.pg-controls-display .pg-ctl-row {
+	border-bottom: none;
 }

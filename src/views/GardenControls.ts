@@ -1,6 +1,6 @@
-// The garden page's controls, laid out as a bar between the garden and the list: a Filter row,
-// a List row (sort, group, arrange) and a foldable Display row. The status buttons with their
-// counts sit above the garden (see GardenView.renderLegend).
+// The garden page's controls: a Display row above the garden, and Filter and Sort rows between
+// the garden and the list they act on. The status buttons with their counts sit above them all
+// (see GardenView.renderLegend).
 import {
 	DropdownComponent, ExtraButtonComponent, setIcon, setTooltip, SliderComponent, ToggleComponent,
 } from 'obsidian';
@@ -39,12 +39,18 @@ const PRESETS: Preset[] = [
 ];
 
 export class GardenControls {
+	/** Filter and Sort rows, under the garden. */
 	readonly el: HTMLElement;
+	/** The Display row, above the garden. */
+	readonly displayEl: HTMLElement;
 	private zoomSlider: SliderComponent | null = null;
 	private zoomLabel: HTMLElement | null = null;
 
-	constructor(parent: HTMLElement, private host: ControlsHost) {
-		this.el = parent.createDiv({ cls: 'pg-controls' });
+	constructor(displayEl: HTMLElement, el: HTMLElement, private host: ControlsHost) {
+		this.displayEl = displayEl;
+		this.displayEl.addClass('pg-controls', 'pg-controls-display');
+		this.el = el;
+		this.el.addClass('pg-controls');
 	}
 
 	private get plugin() { return this.host.plugin; }
@@ -53,11 +59,12 @@ export class GardenControls {
 
 	/** True while the user is typing or dragging in the controls (then they aren't rebuilt under them). */
 	get busy(): boolean {
-		return this.el.contains(document.activeElement);
+		return this.el.contains(document.activeElement) || this.displayEl.contains(document.activeElement);
 	}
 
 	render(): void {
 		this.el.empty();
+		this.displayEl.empty();
 		this.renderFilterRow();
 		this.renderListRow();
 		this.renderDisplayRow();
@@ -71,12 +78,12 @@ export class GardenControls {
 
 	// ---- building blocks ----------------------------------------------------------------------
 
-	private row(label: string, extraCls = ''): { row: HTMLElement; head: HTMLElement; body: HTMLElement } {
-		const row = this.el.createDiv({ cls: 'pg-ctl-row ' + extraCls });
+	private row(label: string, parent = this.el): { head: HTMLElement; body: HTMLElement } {
+		const row = parent.createDiv({ cls: 'pg-ctl-row' });
 		const head = row.createDiv({ cls: 'pg-ctl-label' });
 		head.createSpan({ text: label });
 		const body = row.createDiv({ cls: 'pg-ctl-body' });
-		return { row, head, body };
+		return { head, body };
 	}
 
 	/** A small labelled control: "Sort [dropdown]". */
@@ -168,10 +175,10 @@ export class GardenControls {
 		});
 	}
 
-	// ---- List ---------------------------------------------------------------------------------
+	// ---- Sort ---------------------------------------------------------------------------------
 
 	private renderListRow(): void {
-		const { head, body } = this.row('Order');
+		const { head, body } = this.row('Sort');
 		this.resetButton(head, 'Reset sorting, grouping and arranging', () => this.resetOrder());
 
 		const sort = this.field(body, 'Sort list');
@@ -207,23 +214,8 @@ export class GardenControls {
 	// ---- Display ------------------------------------------------------------------------------
 
 	private renderDisplayRow(): void {
-		const open = this.page.sections.display;
-		const { row, head, body } = this.row('Display', 'is-foldable' + (open ? '' : ' is-collapsed'));
-		const chevron = head.createSpan({ cls: 'pg-ctl-chevron' });
-		head.prepend(chevron);
-		setIcon(chevron, 'chevron-down');
-		head.addClass('is-clickable');
-		setTooltip(head, open ? 'Hide display options' : 'Show display options');
-		head.addEventListener('click', () => {
-			this.page.sections.display = !this.page.sections.display;
-			this.host.changed();
-			this.render();
-		});
+		const { head, body } = this.row('Display', this.displayEl);
 		this.resetButton(head, 'Reset display', () => void this.resetDisplay());
-		if (!open) {
-			row.addClass('is-collapsed');
-			return;
-		}
 		const s = this.settings;
 		new DropdownComponent(this.field(body, 'Icons'))
 			.addOptions({ images: 'My images', lineArt: 'Line art', emoji: 'Emoji' })

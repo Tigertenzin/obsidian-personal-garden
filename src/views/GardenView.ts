@@ -1,5 +1,5 @@
-// The garden page: status buttons with their counts, the garden in its own box (zoomable, always
-// centred), a bar of filter, order and display controls, and a sortable list of the notes below.
+// The garden page: status buttons with their counts, display options, the garden in its own box
+// (zoomable, always centred), filter and sort controls, and a sortable list of the notes below.
 import { debounce, ItemView, Menu, setIcon, setTooltip, TFile, WorkspaceLeaf } from 'obsidian';
 import type PersonalGardenPlugin from '../main';
 import {
@@ -58,12 +58,13 @@ export class GardenView extends ItemView implements ControlsHost {
 		header.createEl('h2', { text: 'The Garden', cls: 'pg-title' });
 		this.legendEl = header.createDiv({ cls: 'pg-legend' });
 
+		const displayEl = root.createDiv();
 		this.stageEl = root.createDiv({ cls: 'pg-stage' });
 		this.hostEl = this.stageEl.createDiv({ cls: 'pg-host' });
 		this.zoomBadge = this.stageEl.createDiv({ cls: 'pg-zoom-badge' });
 		this.zoomBadge.addEventListener('click', () => this.setZoom(1));
 		setTooltip(this.zoomBadge, 'Zoom: scroll or pinch over the garden. Click to fit.');
-		this.controls = new GardenControls(root, this);
+		this.controls = new GardenControls(displayEl, root.createDiv(), this);
 		this.listEl = root.createDiv({ cls: 'pg-list' });
 
 		this.setupGestures();

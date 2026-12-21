@@ -28,7 +28,7 @@ export interface GardenStatus {
 
 export type GroupBy = 'none' | 'status' | 'folder';
 
-/** The garden page's filters and view, remembered between sessions (changed from its floating panel). */
+/** The garden page's filters and view, remembered between sessions. */
 export interface GardenPageState {
 	filter: GardenFilter;
 	/** Hide notes that don't match (instead of dimming them). */
@@ -38,9 +38,6 @@ export interface GardenPageState {
 	groupBy: GroupBy;
 	/** Zoom on top of the size that fits the garden box (1 = fit). */
 	zoom: number;
-	panelOpen: boolean;
-	/** Which panel sections are expanded. */
-	sections: { filters: boolean; display: boolean };
 }
 
 export const DEFAULT_PAGE_STATE: GardenPageState = {
@@ -50,8 +47,6 @@ export const DEFAULT_PAGE_STATE: GardenPageState = {
 	desc: true,
 	groupBy: 'none',
 	zoom: 1,
-	panelOpen: true,
-	sections: { filters: true, display: false },
 };
 
 export interface WatchedFolder {
@@ -180,7 +175,11 @@ export function withDefaults(saved: Partial<GardenSettings> | null | undefined):
 	});
 	s.page = { ...structuredClone(DEFAULT_PAGE_STATE), ...(s.page ?? {}) };
 	s.page.filter = normalizeFilter(s.page.filter);
-	s.page.sections = { ...DEFAULT_PAGE_STATE.sections, ...(s.page.sections ?? {}) };
+	// Left over from 0.1.8–0.1.9's floating panel.
+	const old = s.page as unknown as Record<string, unknown>;
+	delete old.panelOpen;
+	delete old.sections;
+	delete old.panelCollapsed;
 	if (!['isometric', 'flat', 'square'].includes(s.tilt)) s.tilt = 'isometric';
 	return s;
 }
