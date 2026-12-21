@@ -38,6 +38,8 @@ export interface GardenPageState {
 	groupBy: GroupBy;
 	/** Zoom on top of the size that fits the garden box (1 = fit). */
 	zoom: number;
+	/** The Display row above the garden is expanded (folded by default). */
+	displayOpen: boolean;
 }
 
 export const DEFAULT_PAGE_STATE: GardenPageState = {
@@ -47,6 +49,7 @@ export const DEFAULT_PAGE_STATE: GardenPageState = {
 	desc: true,
 	groupBy: 'none',
 	zoom: 1,
+	displayOpen: false,
 };
 
 export interface WatchedFolder {

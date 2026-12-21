@@ -215,7 +215,22 @@ export class GardenControls {
 
 	private renderDisplayRow(): void {
 		const { head, body } = this.row('Display', this.displayEl);
+		// Folded by default: the chevron and the label open it (remembered).
+		const open = this.page.displayOpen;
+		head.parentElement!.toggleClass('is-collapsed', !open);
+		const chevron = createSpan({ cls: 'pg-ctl-chevron' });
+		setIcon(chevron, 'chevron-down');
+		head.prepend(chevron);
+		head.addClass('is-clickable');
+		setTooltip(head, open ? 'Hide display options' : 'Show display options');
+		head.addEventListener('click', () => {
+			this.page.displayOpen = !this.page.displayOpen;
+			this.host.changed();
+		});
 		this.resetButton(head, 'Reset display', () => void this.resetDisplay());
+		this.zoomSlider = null;
+		this.zoomLabel = null;
+		if (!open) return;
 		const s = this.settings;
 		new DropdownComponent(this.field(body, 'Icons'))
 			.addOptions({ images: 'My images', lineArt: 'Line art', emoji: 'Emoji' })

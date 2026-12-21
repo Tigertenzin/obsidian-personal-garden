@@ -922,3 +922,23 @@ body {
 	width: 14px;
 	height: 14px;
 }
+
+/* ---- the Display row's fold ---- */
+.pg-ctl-label.is-clickable {
+	cursor: pointer;
+}
+.pg-ctl-chevron {
+	display: flex;
+	color: var(--text-faint);
+	transition: transform 0.12s ease;
+}
+.pg-ctl-chevron svg {
+	width: 14px;
+	height: 14px;
+}
+.pg-ctl-row.is-collapsed .pg-ctl-chevron {
+	transform: rotate(-90deg);
+}
+.pg-ctl-row.is-collapsed .pg-ctl-body {
+	display: none;
+}

@@ -46,7 +46,7 @@ mound of soil for unplanted notes, all drawn for this plugin), or each status's 
 - **Status buttons** above the garden, one per stage with its count: click to show only that
   stage, shift-click to add more; with a folder, tag or search filter on, each shows
   matching/total. *Clear filters* appears whenever anything is filtered.
-- **Display** (above the garden): icons (your images, line art or emoji), shape (isometric,
+- **Display** (above the garden, folded by default; click it to unfold): icons (your images, line art or emoji), shape (isometric,
   diamond or square), spacing, zoom, grass ground.
 - **Filter** and **Sort** (below the garden, right above the list they act on): search (name,
   folder, `#tag`), folders and tags (pick from suggestions; a note in any of them matches), quick
