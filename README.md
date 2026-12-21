@@ -53,7 +53,8 @@ mound of soil for unplanted notes, all drawn for this plugin), or each status's 
   filters (*Needs tending*, *Lonely saplings*, *Unplanted*…), include unplanted notes, hide instead
   of dim; sort and group the list, arrange the garden, reshuffle. Each row has its own reset
   button, and everything is remembered after closing the garden. Zoom with the wheel, a trackpad
-  pinch or a two-finger pinch; the garden stays centred (no panning). Click the zoom badge to fit
+  pinch or a two-finger pinch; the garden stays centred (no panning), and its box grows taller
+  with it until the garden reaches the left and right edges. Click the zoom badge to fit
   it again.
 - **The list** under the garden: sortable by status, name, folder, links, modified or created,
   optionally grouped by status or folder. Click the icon to change a note's status.

@@ -34,6 +34,8 @@ export class GardenView extends ItemView implements ControlsHost {
 	private drawnZoom = 1;
 	/** The tallest the garden box may be (70% of the pane); it's shorter when the garden is. */
 	private maxStageH = 500;
+	/** Where the plants are in the last drawing (field coordinates), and their size at 100%. */
+	private drawn: { x: number; y: number; w: number; h: number; w1: number; h1: number } | null = null;
 	/** Set when the garden changed while this tab was hidden: redrawn when it's shown again. */
 	private dirty = false;
 
@@ -138,6 +140,7 @@ export class GardenView extends ItemView implements ControlsHost {
 		const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
 		this.page.zoom = zoom;
 		if (this.field) this.field.style.transform = `scale(${zoom / this.drawnZoom})`;
+		this.fitBoxToGarden();
 		this.updateZoomBadge();
 		this.controls.syncZoom();
 		this.settleZoom();
@@ -264,6 +267,7 @@ export class GardenView extends ItemView implements ControlsHost {
 		const h = this.maxStageH - 2;
 		this.hostEl.empty();
 		this.field = null;
+		this.drawn = null;
 		this.updateZoomBadge();
 		if (!pictured.length) {
 			this.hostEl.createDiv({
@@ -286,17 +290,41 @@ export class GardenView extends ItemView implements ControlsHost {
 			hoverSource: GARDEN_VIEW,
 			hoverParent: this,
 		});
-		// The box is as tall as the garden at 100% (zooming doesn't change it), up to its maximum,
-		// so a wide, low garden doesn't leave empty bands above and below.
 		// Measured from the plants themselves: the drawing's own box has empty rows and headroom.
 		const b = contentBounds(field);
-		this.setStageHeight(Math.min(this.maxStageH, Math.max(MIN_STAGE_H, Math.round(b.h / this.page.zoom + 2 * STAGE_PAD))));
-		const boxH = this.hostEl.clientHeight || h;
-		// Centred in the box; when zoomed in past the box, its edges are cut off evenly (no panning).
-		field.style.left = `${Math.round((w - b.w) / 2 - b.x)}px`;
-		field.style.top = `${Math.round((boxH - b.h) / 2 - b.y)}px`;
+		// A zoom gesture scales the drawing around the plants' centre, so they stay centred.
+		field.style.transformOrigin = `${b.x + b.w / 2}px ${b.y + b.h / 2}px`;
 		this.field = field;
 		this.drawnZoom = this.page.zoom;
+		this.drawn = { ...b, w1: b.w / this.page.zoom, h1: b.h / this.page.zoom };
+		this.fitBoxToGarden();
+	}
+
+	/**
+	 * The box grows with the garden as it's zoomed in, until the garden reaches the left and right
+	 * edges; from there on its height stays put and the garden runs off all four edges evenly.
+	 * Zoomed out, it shrinks with the garden (never below MIN_STAGE_H).
+	 */
+	private boxHeightFor(zoom: number): number {
+		const d = this.drawn;
+		if (!d) return this.maxStageH;
+		const innerW = this.hostEl.clientWidth || 800;
+		// The zoom at which the plants span the box's width (less a margin each side).
+		const fullWidth = Math.max(1e-6, (innerW - 2 * STAGE_PAD) / d.w1);
+		const z = Math.min(zoom, Math.max(fullWidth, Math.min(zoom, 1)));
+		return Math.max(MIN_STAGE_H, Math.round(d.h1 * z + 2 * STAGE_PAD) + 2);
+	}
+
+	/** Sizes the box for the current zoom and centres the plants in it (also mid-gesture). */
+	private fitBoxToGarden(): void {
+		const d = this.drawn;
+		if (!d || !this.field) return;
+		this.setStageHeight(this.boxHeightFor(this.page.zoom));
+		const w = this.hostEl.clientWidth || 800;
+		const h = this.hostEl.clientHeight || this.maxStageH;
+		// Centred; when zoomed in past the box, its edges are cut off evenly (no panning).
+		this.field.style.left = `${Math.round((w - d.w) / 2 - d.x)}px`;
+		this.field.style.top = `${Math.round((h - d.h) / 2 - d.y)}px`;
 	}
 
 	/** The status buttons: icon, count and name. Click to show only that status; shift-click to add it. */
