@@ -23,6 +23,8 @@ export interface ControlsHost {
 	setZoom(z: number): void;
 }
 
+type FoldKey = 'display' | 'filter' | 'sort';
+
 interface Preset {
 	name: string;
 	statuses: string[];
@@ -74,16 +76,35 @@ export class GardenControls {
 		// Straight on the element: the component's setValue fires onChange, which would set the zoom again.
 		if (this.zoomSlider) this.zoomSlider.sliderEl.value = String(this.page.zoom);
 		this.zoomLabel?.setText(`${Math.round(this.page.zoom * 100)}%`);
+		// Folded, the Display row's summary shows the zoom.
+		this.displayEl.querySelector('.pg-ctl-summary')?.setText(this.displaySummary());
 	}
 
 	// ---- building blocks ----------------------------------------------------------------------
 
-	private row(label: string, parent = this.el): { head: HTMLElement; body: HTMLElement } {
-		const row = parent.createDiv({ cls: 'pg-ctl-row' });
-		const head = row.createDiv({ cls: 'pg-ctl-label' });
-		head.createSpan({ text: label });
-		const body = row.createDiv({ cls: 'pg-ctl-body' });
-		return { head, body };
+	/**
+	 * A foldable row: chevron and label (click to fold or unfold, remembered), reset button, and the
+	 * controls. Folded, it shows a short summary of its settings instead, and `body` is null.
+	 */
+	private row(key: FoldKey, label: string, summary: string, reset: () => void, resetTip: string, parent = this.el): HTMLElement | null {
+		const open = this.page.open[key];
+		const row = parent.createDiv({ cls: 'pg-ctl-row' + (open ? '' : ' is-collapsed') });
+		const head = row.createDiv({ cls: 'pg-ctl-label is-clickable' });
+		setIcon(head.createSpan({ cls: 'pg-ctl-chevron' }), 'chevron-down');
+		head.createSpan({ cls: 'pg-ctl-name', text: label });
+		setTooltip(head, open ? `Hide ${label.toLowerCase()} options` : `Show ${label.toLowerCase()} options`);
+		const toggle = () => {
+			this.page.open[key] = !this.page.open[key];
+			this.host.changed();
+		};
+		head.addEventListener('click', toggle);
+		this.resetButton(head, resetTip, reset);
+		if (!open) {
+			const sum = row.createDiv({ cls: 'pg-ctl-summary', text: summary });
+			sum.addEventListener('click', toggle);
+			return null;
+		}
+		return row.createDiv({ cls: 'pg-ctl-body' });
 	}
 
 	/** A small labelled control: "Sort [dropdown]". */
@@ -109,8 +130,8 @@ export class GardenControls {
 
 	private renderFilterRow(): void {
 		const f = this.page.filter;
-		const { head, body } = this.row('Filter');
-		this.resetButton(head, 'Reset the filter (status buttons too)', () => this.resetFilters());
+		const body = this.row('filter', 'Filter', this.filterSummary(), () => this.resetFilters(), 'Reset the filter (status buttons too)');
+		if (!body) return;
 
 		const search = body.createDiv({ cls: 'pg-ctl-search' });
 		setIcon(search.createSpan({ cls: 'pg-search-icon' }), 'search');
@@ -178,8 +199,8 @@ export class GardenControls {
 	// ---- Sort ---------------------------------------------------------------------------------
 
 	private renderListRow(): void {
-		const { head, body } = this.row('Sort');
-		this.resetButton(head, 'Reset sorting, grouping and arranging', () => this.resetOrder());
+		const body = this.row('sort', 'Sort', this.sortSummary(), () => this.resetOrder(), 'Reset sorting, grouping and arranging');
+		if (!body) return;
 
 		const sort = this.field(body, 'Sort list');
 		new DropdownComponent(sort)
@@ -214,23 +235,10 @@ export class GardenControls {
 	// ---- Display ------------------------------------------------------------------------------
 
 	private renderDisplayRow(): void {
-		const { head, body } = this.row('Display', this.displayEl);
-		// Folded by default: the chevron and the label open it (remembered).
-		const open = this.page.displayOpen;
-		head.parentElement!.toggleClass('is-collapsed', !open);
-		const chevron = createSpan({ cls: 'pg-ctl-chevron' });
-		setIcon(chevron, 'chevron-down');
-		head.prepend(chevron);
-		head.addClass('is-clickable');
-		setTooltip(head, open ? 'Hide display options' : 'Show display options');
-		head.addEventListener('click', () => {
-			this.page.displayOpen = !this.page.displayOpen;
-			this.host.changed();
-		});
-		this.resetButton(head, 'Reset display', () => void this.resetDisplay());
 		this.zoomSlider = null;
 		this.zoomLabel = null;
-		if (!open) return;
+		const body = this.row('display', 'Display', this.displaySummary(), () => void this.resetDisplay(), 'Reset display', this.displayEl);
+		if (!body) return;
 		const s = this.settings;
 		new DropdownComponent(this.field(body, 'Icons'))
 			.addOptions({ images: 'My images', lineArt: 'Line art', emoji: 'Emoji' })
@@ -253,6 +261,34 @@ export class GardenControls {
 		new ToggleComponent(this.field(body, 'Grass'))
 			.setValue(s.showGround)
 			.onChange(async (v) => { s.showGround = v; await this.host.settingsChanged(); });
+	}
+
+	// ---- summaries, shown when a row is folded --------------------------------------------------
+
+	private filterSummary(): string {
+		const f = this.page.filter;
+		const parts: string[] = [];
+		if (f.query.trim()) parts.push(`“${f.query.trim()}”`);
+		if (f.folders.length) parts.push(f.folders.length === 1 ? f.folders[0] : `${f.folders.length} folders`);
+		if (f.tags.length) parts.push(f.tags.length === 1 ? '#' + f.tags[0] : `${f.tags.length} tags`);
+		if (this.settings.showUnplanted) parts.push('with unplanted');
+		if (this.page.hideOthers) parts.push('others hidden');
+		return parts.length ? parts.join(' · ') : 'None';
+	}
+
+	private sortSummary(): string {
+		const names: Record<string, string> = { status: 'Status', name: 'Name', folder: 'Folder', links: 'Links', modified: 'Modified', created: 'Created' };
+		const parts = [`${names[this.page.sort] ?? this.page.sort} ${this.page.desc ? '↓' : '↑'}`];
+		if (this.page.groupBy !== 'none') parts.push(`grouped by ${this.page.groupBy}`);
+		const arr: Record<string, string> = { random: 'scattered', status: 'garden by status', folder: 'garden by folder', modified: 'garden by modified', created: 'garden by created' };
+		parts.push(arr[this.settings.arrangement] ?? this.settings.arrangement);
+		return parts.join(' · ');
+	}
+
+	private displaySummary(): string {
+		const icons: Record<string, string> = { images: 'My images', lineArt: 'Line art', emoji: 'Emoji' };
+		const shapes: Record<string, string> = { isometric: 'Isometric', flat: 'Diamond', square: 'Square' };
+		return [icons[this.settings.iconStyle], shapes[this.settings.tilt], `${Math.round(this.page.zoom * 100)}%`].join(' · ');
 	}
 
 	// ---- suggestions --------------------------------------------------------------------------

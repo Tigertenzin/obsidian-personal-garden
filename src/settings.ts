@@ -38,8 +38,8 @@ export interface GardenPageState {
 	groupBy: GroupBy;
 	/** Zoom on top of the size that fits the garden box (1 = fit). */
 	zoom: number;
-	/** The Display row above the garden is expanded (folded by default). */
-	displayOpen: boolean;
+	/** Which control rows are unfolded (Display is folded by default; Filter and Sort open). */
+	open: { display: boolean; filter: boolean; sort: boolean };
 }
 
 export const DEFAULT_PAGE_STATE: GardenPageState = {
@@ -49,7 +49,7 @@ export const DEFAULT_PAGE_STATE: GardenPageState = {
 	desc: true,
 	groupBy: 'none',
 	zoom: 1,
-	displayOpen: false,
+	open: { display: false, filter: true, sort: true },
 };
 
 export interface WatchedFolder {
@@ -183,6 +183,8 @@ export function withDefaults(saved: Partial<GardenSettings> | null | undefined):
 	delete old.panelOpen;
 	delete old.sections;
 	delete old.panelCollapsed;
+	delete old.displayOpen;
+	s.page.open = { ...DEFAULT_PAGE_STATE.open, ...(s.page.open ?? {}) };
 	if (!['isometric', 'flat', 'square'].includes(s.tilt)) s.tilt = 'isometric';
 	return s;
 }
