@@ -1,6 +1,6 @@
 {
   "name": "obsidian-personal-garden",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "Visualize and tend the growth stages of the notes in your vault.",
   "main": "main.js",
   "type": "module",
