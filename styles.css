@@ -993,6 +993,19 @@ body {
 .pg-field.is-touch .pg-tip-hint {
 	display: block;
 }
+.pg-pick {
+	display: none;
+	position: absolute;
+	pointer-events: none;
+	transform: translate(-50%, -50%);
+	border-radius: 50%;
+	border: 2px solid var(--interactive-accent);
+	background: color-mix(in srgb, var(--interactive-accent) 22%, transparent);
+	box-shadow: 0 0 0 2px var(--background-primary);
+}
+.pg-field.is-touch .pg-pick.is-shown {
+	display: block;
+}
 .pg-field.is-touch .pg-tip.is-shown {
 	pointer-events: auto;
 	cursor: pointer;

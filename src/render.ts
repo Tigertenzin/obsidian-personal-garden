@@ -58,7 +58,7 @@ export function drawGarden(plugin: PersonalGardenPlugin, el: HTMLElement, o: Gar
 	// finds the sprite whose visible centre is nearest the pointer, which gives every point
 	// exactly one note, with no gaps or flicker, in any direction (and works for taps too).
 	const spriteH = o.iconSize;
-	const sprites: { note: GardenNote; el: HTMLElement; status: string; x: number; y: number; top: number }[] = [];
+	const sprites: { note: GardenNote; el: HTMLElement; status: string; x: number; y: number; top: number; h: number }[] = [];
 	ordered.forEach((note, i) => {
 		const cell = layout.cells[i];
 		const status = note.status === UNPLANTED ? UNPLANTED : plugin.index.statusById(note.status);
@@ -76,9 +76,11 @@ export function drawGarden(plugin: PersonalGardenPlugin, el: HTMLElement, o: Gar
 		statusIcon(app, a, status, h, 'pg-sprite-icon');
 		const statusName = status === UNPLANTED ? 'Unplanted' : (status?.name ?? note.status);
 		// Hit point: the middle of the drawn plant (most icons are drawn in their lower part).
-		sprites.push({ note, el: a, status: statusName, x: cell.x + layout.tileW / 2, y: top + h * 0.6, top });
+		sprites.push({ note, el: a, status: statusName, x: cell.x + layout.tileW / 2, y: top + h * 0.6, top, h });
 	});
 
+	// Touch only: a ring on the ground under the picked plant, so it's clear which one a tap picked.
+	const ring = field.createDiv({ cls: 'pg-pick' });
 	const tip = field.createDiv({ cls: 'pg-tip' });
 	const tipName = tip.createDiv({ cls: 'pg-tip-name' });
 	const tipMeta = tip.createDiv({ cls: 'pg-tip-meta' });
@@ -100,10 +102,18 @@ export function drawGarden(plugin: PersonalGardenPlugin, el: HTMLElement, o: Gar
 		field.toggleClass('is-pointing', i >= 0);
 		if (i < 0) {
 			tip.removeClass('is-shown');
+			ring.removeClass('is-shown');
 			return;
 		}
 		const sp = sprites[i];
 		sp.el.addClass('is-hover');
+		const rw = Math.max(26, sp.h * 1.5);
+		ring.style.width = `${rw}px`;
+		ring.style.height = `${rw * 0.5}px`;
+		ring.style.left = `${sp.x}px`;
+		ring.style.top = `${sp.top + sp.h}px`;
+		ring.style.zIndex = String(Number(sp.el.style.zIndex) - 1);
+		ring.addClass('is-shown');
 		tipName.setText(sp.note.name);
 		tipMeta.setText(`${sp.status}${sp.note.folder ? ' · ' + sp.note.folder : ''}`);
 		// Above the plant, or below it when there's more room there, kept inside the visible box
@@ -116,13 +126,15 @@ export function drawGarden(plugin: PersonalGardenPlugin, el: HTMLElement, o: Gar
 			left: (vr.left - fr.left) * k, right: (vr.right - fr.left) * k,
 		};
 		const tw = tip.offsetWidth, th = tip.offsetHeight;
-		const plantBottom = sp.top + (sp.y - sp.top) * 2;
-		const roomAbove = sp.top - vis.top, roomBelow = vis.bottom - plantBottom;
+		// The picked plant is drawn 1.35 times its size from its base, so it reaches above its box.
+		const plantTop = sp.top - sp.h * 0.35;
+		const plantBottom = sp.top + sp.h + 4;
+		const roomAbove = plantTop - vis.top, roomBelow = vis.bottom - plantBottom;
 		const below = roomAbove < th + 6 && roomBelow > roomAbove;
 		tip.toggleClass('is-below', below);
 		const half = tw / 2 + 4;
 		tip.style.left = `${Math.max(vis.left + half, Math.min(sp.x, vis.right - half))}px`;
-		tip.style.top = below ? `${plantBottom + 6}px` : `${sp.top - 4}px`;
+		tip.style.top = below ? `${plantBottom + 4}px` : `${plantTop - 4}px`;
 		tip.addClass('is-shown');
 		// Page preview (Ctrl/Cmd-hover by default), like links in notes. Not for taps.
 		if (evt && !touch) {
