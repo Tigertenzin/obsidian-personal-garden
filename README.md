@@ -44,7 +44,7 @@ mound of soil for unplanted notes, all drawn for this plugin), or each status's 
   too, with a trackpad on an iPad) never lands between plants or flickers; taps work the same way.
   Arrange scattered, by status, folder or date; reshuffle; zoom.
 - **A floating panel** like the graph view's (gear button in the garden's corner), with
-  collapsible sections, each with a reset button (and one to reset everything):
+  collapsible sections, each with a reset button (✕ at the top right closes it):
   - **Filters**: search (name, folder, `#tag`), growth stages (tick any), folders and tags
     (pick from suggestions; a note in any of them matches), include unplanted notes, hide
     instead of dim, quick filters (*Needs tending*, *Lonely saplings*, *Unplanted*…), and how to

@@ -1,5 +1,6 @@
 // The garden page's floating panel (like the graph view's): collapsible Filters and Display
-// sections, each with a reset button, plus reset-all and close buttons at the top.
+// sections, each with a reset button; the close button sits at the top right, in the first
+// section's row (like the graph view's).
 import { setIcon, Setting, setTooltip } from 'obsidian';
 import type PersonalGardenPlugin from '../main';
 import type { Arrangement, GroupBy, IconStyle, Tilt } from '../settings';
@@ -62,12 +63,8 @@ export class GardenPanel {
 	render(): void {
 		const scroll = this.el.scrollTop;
 		this.el.empty();
-		const top = this.el.createDiv({ cls: 'pg-panel-top' });
-		this.iconButton(top, 'rotate-ccw', 'Reset filters and display to the defaults', () => void this.resetAll());
-		top.createDiv({ cls: 'pg-spacer' });
-		this.iconButton(top, 'x', 'Close', () => this.host.closePanel());
-
-		this.section('filters', 'Filters', () => this.resetFilters(), (body) => this.renderFilters(body));
+		const filtersHead = this.section('filters', 'Filters', () => this.resetFilters(), (body) => this.renderFilters(body));
+		this.iconButton(filtersHead, 'x', 'Close', () => this.host.closePanel(), 'pg-panel-close');
 		this.section('display', 'Display', () => void this.resetDisplay(), (body) => this.renderDisplay(body));
 		this.el.scrollTop = scroll;
 	}
@@ -94,7 +91,8 @@ export class GardenPanel {
 		return b;
 	}
 
-	private section(key: 'filters' | 'display', title: string, reset: () => void, body: (el: HTMLElement) => void): void {
+	/** Adds a collapsible section; returns its header row. */
+	private section(key: 'filters' | 'display', title: string, reset: () => void, body: (el: HTMLElement) => void): HTMLElement {
 		const open = this.page.sections[key];
 		const sec = this.el.createDiv({ cls: 'pg-panel-section' + (open ? '' : ' is-collapsed') });
 		const head = sec.createDiv({ cls: 'pg-panel-head' });
@@ -117,6 +115,7 @@ export class GardenPanel {
 				if (!sec.querySelector('.pg-panel-body')) body(sec.createDiv({ cls: 'pg-panel-body' }));
 			}, { once: true });
 		}
+		return head;
 	}
 
 	// ---- Filters ------------------------------------------------------------------------------
@@ -324,9 +323,4 @@ export class GardenPanel {
 		this.host.changed();
 	}
 
-	private async resetAll(): Promise<void> {
-		this.resetFilters();
-		await this.resetDisplay();
-		this.render();
-	}
 }

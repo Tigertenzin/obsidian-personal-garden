@@ -723,11 +723,6 @@ body {
 	box-shadow: var(--shadow-s);
 	font-size: var(--font-ui-small);
 }
-.pg-panel-top {
-	display: flex;
-	align-items: center;
-	padding: 2px 0 4px;
-}
 .pg-panel-btn {
 	padding: 4px;
 }
@@ -735,7 +730,7 @@ body {
 	width: 15px;
 	height: 15px;
 }
-.pg-panel-section {
+.pg-panel-section + .pg-panel-section {
 	border-top: 1px solid var(--background-modifier-border);
 }
 .pg-panel-head {
@@ -779,6 +774,16 @@ body {
 .pg-panel .setting-item-name {
 	font-size: var(--font-ui-small);
 }
+/* Short names (Zoom, Spacing…) are never squeezed out by a wide control; long ones wrap. */
+.pg-panel .setting-item-info {
+	min-width: 5em;
+	margin-right: 0;
+}
+.pg-panel .setting-item-control {
+	min-width: 0;
+	flex-shrink: 1;
+	justify-content: flex-end;
+}
 .pg-panel .setting-item-description {
 	font-size: var(--font-ui-smaller);
 	padding-top: 0;
@@ -789,7 +794,10 @@ body {
 	font-size: var(--font-ui-smaller);
 }
 .pg-panel .setting-item-control input[type="range"] {
-	width: 100px;
+	width: auto;
+	flex: 1 1 60px;
+	min-width: 40px;
+	max-width: 110px;
 }
 .pg-panel-search {
 	position: relative;
