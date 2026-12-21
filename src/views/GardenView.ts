@@ -15,6 +15,10 @@ export const GARDEN_VIEW = 'personal-garden-view';
 const LIST_PAGE = 200;
 const MIN_ZOOM = 0.2;
 const MAX_ZOOM = 8;
+/** The garden box is never shorter than this. */
+const MIN_STAGE_H = 160;
+/** Room above and below the garden in its box. */
+const STAGE_PAD = 12;
 
 export class GardenView extends ItemView implements ControlsHost {
 	private seed = Math.floor(Math.random() * 1e9);
@@ -28,6 +32,8 @@ export class GardenView extends ItemView implements ControlsHost {
 	private field: HTMLElement | null = null;
 	/** The zoom the garden was last drawn at; a gesture scales the drawing until it's redrawn. */
 	private drawnZoom = 1;
+	/** The tallest the garden box may be (70% of the pane); it's shorter when the garden is. */
+	private maxStageH = 500;
 	/** Set when the garden changed while this tab was hidden: redrawn when it's shown again. */
 	private dirty = false;
 
@@ -153,10 +159,16 @@ export class GardenView extends ItemView implements ControlsHost {
 
 	// ---- layout -------------------------------------------------------------------------------
 
-	/** The garden box: most of the pane's height, so the list starts just below it. */
+	/** The tallest the garden box may be: most of the pane's height, so the list starts just below it. */
 	private sizeStage(): void {
 		const h = this.contentEl.clientHeight || 600;
-		this.stageEl.style.height = `${Math.max(320, Math.round(h * 0.7))}px`;
+		this.maxStageH = Math.max(320, Math.round(h * 0.7));
+		if (!this.stageEl.style.height) this.setStageHeight(this.maxStageH);
+	}
+
+	private setStageHeight(px: number): void {
+		const v = `${px}px`;
+		if (this.stageEl.style.height !== v) this.stageEl.style.height = v;
 	}
 
 	private updateZoomBadge(): void {
@@ -248,7 +260,8 @@ export class GardenView extends ItemView implements ControlsHost {
 		const pictured = (onlyMatching ? matching : this.inScope()).filter((n) => shown.has(n.status));
 
 		const w = this.hostEl.clientWidth || 800;
-		const h = this.hostEl.clientHeight || 500;
+		// Fitted to the tallest the box may be; the box then shrinks to the garden (see fitStage).
+		const h = this.maxStageH - 2;
 		this.hostEl.empty();
 		this.field = null;
 		this.updateZoomBadge();
@@ -257,6 +270,7 @@ export class GardenView extends ItemView implements ControlsHost {
 				cls: 'pg-empty',
 				text: this.allNotes().length ? 'Nothing here matches the filters.' : 'Your garden is empty. Give a note a status to plant it.',
 			});
+			this.setStageHeight(MIN_STAGE_H);
 			return;
 		}
 		const fit = fitIconSize(pictured.length, w, h, settings.tilt, settings.spacing);
@@ -272,9 +286,15 @@ export class GardenView extends ItemView implements ControlsHost {
 			hoverSource: GARDEN_VIEW,
 			hoverParent: this,
 		});
+		// The box is as tall as the garden at 100% (zooming doesn't change it), up to its maximum,
+		// so a wide, low garden doesn't leave empty bands above and below.
+		// Measured from the plants themselves: the drawing's own box has empty rows and headroom.
+		const b = contentBounds(field);
+		this.setStageHeight(Math.min(this.maxStageH, Math.max(MIN_STAGE_H, Math.round(b.h / this.page.zoom + 2 * STAGE_PAD))));
+		const boxH = this.hostEl.clientHeight || h;
 		// Centred in the box; when zoomed in past the box, its edges are cut off evenly (no panning).
-		field.style.left = `${Math.round((w - field.offsetWidth) / 2)}px`;
-		field.style.top = `${Math.round((h - field.offsetHeight) / 2)}px`;
+		field.style.left = `${Math.round((w - b.w) / 2 - b.x)}px`;
+		field.style.top = `${Math.round((boxH - b.h) / 2 - b.y)}px`;
 		this.field = field;
 		this.drawnZoom = this.page.zoom;
 	}
@@ -433,4 +453,20 @@ export class GardenView extends ItemView implements ControlsHost {
 		menu.addItem((it) => it.setTitle('Open in new tab').setIcon('file-plus').onClick(() => this.app.workspace.getLeaf('tab').openFile(f)));
 		menu.showAtMouseEvent(evt);
 	}
+}
+
+/** Where the plants (and ground tiles) actually are inside a freshly drawn (unscaled) garden field. */
+function contentBounds(field: HTMLElement): { x: number; y: number; w: number; h: number } {
+	const f = field.getBoundingClientRect();
+	let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+	field.querySelectorAll('.pg-sprite, .pg-tile').forEach((c) => {
+		const r = c.getBoundingClientRect();
+		if (!r.height) return;
+		x0 = Math.min(x0, r.left);
+		y0 = Math.min(y0, r.top);
+		x1 = Math.max(x1, r.right);
+		y1 = Math.max(y1, r.bottom);
+	});
+	if (x0 === Infinity) return { x: 0, y: 0, w: f.width, h: f.height };
+	return { x: x0 - f.left, y: y0 - f.top, w: x1 - x0, h: y1 - y0 };
 }
