@@ -179,7 +179,8 @@ body {
 	pointer-events: none;
 	opacity: 0;
 	transition: opacity 0.08s ease;
-	max-width: 280px;
+	width: max-content;
+	max-width: min(280px, 90vw);
 	padding: 4px 8px;
 	border-radius: var(--radius-s);
 	background: var(--background-primary);
@@ -980,4 +981,18 @@ body {
 	.pg-ctl-body {
 		gap: 6px 12px;
 	}
+}
+
+/* ---- taps: the first shows the plant's name, the second (or a tap on the name) opens it ---- */
+.pg-tip-hint {
+	display: none;
+	font-size: var(--font-ui-smaller);
+	color: var(--text-accent);
+}
+.pg-field.is-touch .pg-tip-hint {
+	display: block;
+}
+.pg-field.is-touch .pg-tip.is-shown {
+	pointer-events: auto;
+	cursor: pointer;
 }

@@ -82,6 +82,8 @@ export function drawGarden(plugin: PersonalGardenPlugin, el: HTMLElement, o: Gar
 	const tip = field.createDiv({ cls: 'pg-tip' });
 	const tipName = tip.createDiv({ cls: 'pg-tip-name' });
 	const tipMeta = tip.createDiv({ cls: 'pg-tip-meta' });
+	// Touch only: the first tap on a plant shows its name, a second tap (or a tap on this) opens it.
+	tip.createDiv({ cls: 'pg-tip-hint', text: 'Tap again to open' });
 	const reach = Math.max(layout.tileW * 0.75, o.iconSize * 0.5, 12);
 	let hovered = -1;
 
@@ -104,34 +106,89 @@ export function drawGarden(plugin: PersonalGardenPlugin, el: HTMLElement, o: Gar
 		sp.el.addClass('is-hover');
 		tipName.setText(sp.note.name);
 		tipMeta.setText(`${sp.status}${sp.note.folder ? ' · ' + sp.note.folder : ''}`);
-		// Above the plant, or below it near the top edge (where it would be cut off), and kept inside the field sideways.
-		const below = sp.top < 44;
+		// Above the plant, or below it when there's more room there, kept inside the visible box
+		// (the field's container clips it, and the field may be bigger than it when zoomed in).
+		const fr = field.getBoundingClientRect();
+		const k = field.offsetWidth / (fr.width || 1);
+		const vr = (field.parentElement ?? field).getBoundingClientRect();
+		const vis = {
+			top: (vr.top - fr.top) * k, bottom: (vr.bottom - fr.top) * k,
+			left: (vr.left - fr.left) * k, right: (vr.right - fr.left) * k,
+		};
+		const tw = tip.offsetWidth, th = tip.offsetHeight;
+		const plantBottom = sp.top + (sp.y - sp.top) * 2;
+		const roomAbove = sp.top - vis.top, roomBelow = vis.bottom - plantBottom;
+		const below = roomAbove < th + 6 && roomBelow > roomAbove;
 		tip.toggleClass('is-below', below);
-		tip.style.left = `${Math.min(Math.max(sp.x, 90), Math.max(90, layout.width - 90))}px`;
-		tip.style.top = below ? `${sp.top + (sp.y - sp.top) * 2 + 6}px` : `${sp.top - 4}px`;
+		const half = tw / 2 + 4;
+		tip.style.left = `${Math.max(vis.left + half, Math.min(sp.x, vis.right - half))}px`;
+		tip.style.top = below ? `${plantBottom + 6}px` : `${sp.top - 4}px`;
 		tip.addClass('is-shown');
-		// Page preview (Ctrl/Cmd-hover by default), like links in notes.
-		if (evt) {
+		// Page preview (Ctrl/Cmd-hover by default), like links in notes. Not for taps.
+		if (evt && !touch) {
 			app.workspace.trigger('hover-link', {
 				event: evt, source: o.hoverSource, hoverParent: o.hoverParent, targetEl: sp.el, linktext: sp.note.path,
 			});
 		}
 	};
 
+	// Whether the last pointer was a finger (or pen): taps then pick a plant first, and open it on a
+	// second tap. A mouse or trackpad keeps hover and click-to-open.
+	let touch = false;
+	// Taps are read from the finger going down and up (not `click`, which a mobile app may never
+	// get after a touch); a click the browser still sends after a handled tap is ignored.
+	let down: { x: number; y: number; t: number } | null = null;
+	let tappedAt = 0;
+	field.addEventListener('pointerdown', (evt) => {
+		touch = evt.pointerType !== 'mouse';
+		field.toggleClass('is-touch', touch);
+		down = touch ? { x: evt.clientX, y: evt.clientY, t: Date.now() } : null;
+	});
+	field.addEventListener('pointercancel', () => { down = null; });
+	field.addEventListener('pointerup', (evt) => {
+		if (!down || evt.pointerType === 'mouse') return;
+		const still = Math.hypot(evt.clientX - down.x, evt.clientY - down.y) < 10 && Date.now() - down.t < 600;
+		down = null;
+		if (!still) return;
+		tappedAt = Date.now();
+		tap(evt);
+	});
+	const open = (i: number, evt: MouseEvent) => {
+		evt.preventDefault();
+		void openNote(app, sprites[i].note.path, evt);
+	};
+	/** A tap: on the shown plant's name, or the shown plant again, opens it; elsewhere picks a plant. */
+	const tap = (evt: MouseEvent) => {
+		if (hovered >= 0 && tip.contains(evt.target as Node)) return open(hovered, evt);
+		const i = pick(evt);
+		if (i >= 0 && i === hovered) return open(i, evt);
+		setHover(i);
+	};
+
 	let frame = 0;
 	field.addEventListener('pointermove', (evt) => {
+		// A finger moving is a scroll or pinch, not hovering.
+		if (evt.pointerType !== 'mouse') return;
+		touch = false;
+		field.removeClass('is-touch');
 		if (frame) return;
 		frame = window.requestAnimationFrame(() => {
 			frame = 0;
 			setHover(pick(evt), evt);
 		});
 	});
-	field.addEventListener('pointerleave', () => setHover(-1));
+	// A lifted finger "leaves" too; the picked plant stays shown until the next tap.
+	field.addEventListener('pointerleave', (evt) => {
+		if (evt.pointerType === 'mouse') setHover(-1);
+	});
 	field.addEventListener('click', (evt) => {
+		if (touch) {
+			// Already handled as a tap on pointerup.
+			if (Date.now() - tappedAt < 800) evt.preventDefault();
+			return;
+		}
 		const i = pick(evt);
-		if (i < 0) return;
-		evt.preventDefault();
-		void openNote(app, sprites[i].note.path, evt);
+		if (i >= 0) open(i, evt);
 	});
 	field.addEventListener('auxclick', (evt) => {
 		const i = pick(evt);

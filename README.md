@@ -38,7 +38,7 @@ mound of soil for unplanted notes, all drawn for this plugin), or each status's 
 - **The garden** (ribbon flower icon, or *Open the garden*): every note drawn as its status icon,
   laid out in a diamond (isometric or flat), on the page's own background (or a checkered grass
   ground, a setting). Hover for the name,
-  status and folder (Ctrl/Cmd-hover for a page preview), click to open in a new tab (or switch to
+  status and folder (Ctrl/Cmd-hover for a page preview), click (on a touch screen: tap to see its name, tap again to open) to open in a new tab (or switch to
   its tab if it's already open, so no tab, pinned or not, is ever replaced), right-click to change the
   status. Hovering picks the plant nearest the pointer, so moving in any direction (diagonally
   too, with a trackpad on an iPad) never lands between plants or flickers; taps work the same way.
