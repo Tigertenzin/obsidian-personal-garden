@@ -891,3 +891,34 @@ body {
 	min-width: 0;
 	overflow-wrap: anywhere;
 }
+
+/* ---- status buttons on narrow panes: just the icon and count ---- */
+.pg-header {
+	container-type: inline-size;
+}
+.pg-legend {
+	max-width: 100%;
+}
+@container (max-width: 640px) {
+	.pg-legend {
+		gap: 4px;
+	}
+	.pg-legend .pg-chip {
+		gap: 4px;
+		padding: 3px 8px;
+	}
+	.pg-legend .pg-chip .pg-chip-name,
+	.pg-legend .pg-chip .pg-chip-total {
+		display: none;
+	}
+}
+.pg-chip-clear .pg-chip-name {
+	color: inherit;
+}
+.pg-chip-clear-icon {
+	display: flex;
+}
+.pg-chip-clear-icon svg {
+	width: 14px;
+	height: 14px;
+}

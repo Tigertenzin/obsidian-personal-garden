@@ -345,9 +345,12 @@ export class GardenView extends ItemView implements ControlsHost {
 			chip.toggleClass('is-active', f.statuses.includes(c.id));
 			chip.toggleClass('is-muted', f.statuses.length > 0 && !f.statuses.includes(c.id));
 			statusIcon(this.app, chip, c.id === UNPLANTED ? UNPLANTED : this.plugin.index.statusById(c.id), 18);
-			chip.createSpan({ cls: 'pg-chip-count', text: filtering ? `${matchCounts.get(c.id) ?? 0}/${total}` : String(total) });
+			const count = chip.createSpan({ cls: 'pg-chip-count', text: String(filtering ? matchCounts.get(c.id) ?? 0 : total) });
+			// "/total" is dropped on narrow panes, leaving just the matching count.
+			if (filtering) count.createSpan({ cls: 'pg-chip-total', text: `/${total}` });
 			chip.createSpan({ cls: 'pg-chip-name', text: c.name });
-			setTooltip(chip, `${c.desc}\nClick to show only these; shift-click to add to the selection.`);
+			// The name is hidden on narrow panes (just icon and count), so it leads the tooltip.
+			setTooltip(chip, `${c.name}: ${c.desc}\nClick to show only these; shift-click to add to the selection.`);
 			chip.addEventListener('click', (evt) => {
 				if (evt.shiftKey || evt.metaKey || evt.ctrlKey) {
 					f.statuses = f.statuses.includes(c.id) ? f.statuses.filter((x) => x !== c.id) : [...f.statuses, c.id];
@@ -358,7 +361,11 @@ export class GardenView extends ItemView implements ControlsHost {
 			});
 		}
 		if (!isEmptyFilter(f)) {
-			const clear = el.createEl('button', { cls: 'pg-chip pg-chip-clear', text: 'Clear filters' });
+			const clear = el.createEl('button', { cls: 'pg-chip pg-chip-clear' });
+			// Just the ✕ on narrow panes (the name is hidden like the status buttons' names).
+			setIcon(clear.createSpan({ cls: 'pg-chip-clear-icon' }), 'x');
+			clear.createSpan({ cls: 'pg-chip-name', text: 'Clear filters' });
+			setTooltip(clear, 'Clear filters');
 			clear.addEventListener('click', () => {
 				this.page.filter = { ...EMPTY_FILTER, statuses: [], folders: [], tags: [] };
 				this.changed();
