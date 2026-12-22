@@ -144,6 +144,7 @@ export class GardenSettingTab extends PluginSettingTab {
 			.addToggle((t) => t.setValue(s.showUnplanted).onChange(async (v) => { s.showUnplanted = v; await this.save(); }));
 		new Setting(el)
 			.setName('Notes in the sidebar’s “To tend” list')
+			.setDesc('Shown at first, and added each time you click “Show more”.')
 			.addSlider((sl) => sl.setLimits(3, 30, 1).setValue(s.sidebarTendCount).setDynamicTooltip()
 				.onChange(async (v) => { s.sidebarTendCount = v; await this.save(); }));
 		new Setting(el)

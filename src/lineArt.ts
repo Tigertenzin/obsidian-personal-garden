@@ -94,11 +94,14 @@ export function lineArtUrl(id: string): string | null {
 }
 
 const fitted = new Map<string, string>();
+/** Smallest crop, in drawing units (the canvas is 54 tall; a sapling is 21, a thriving plant 48). */
+const MIN_SIDE = 32;
 
 /**
- * The same icon cropped to the drawing itself, in a square, for buttons: in the garden every
+ * The same icon cropped closer to the drawing, in a square, for buttons: in the garden every
  * drawing stands on the bottom of the same 40 × 54 canvas (so a sapling is short next to a
- * grove), which leaves a short one tiny, with empty space above it, in a small button.
+ * grove), which leaves a short one tiny, with empty space above it, in a small button. The crop
+ * is limited, so a sapling stays shorter than a thriving plant.
  */
 export function lineArtFittedUrl(id: string): string | null {
 	const svg = LINE_ART[id];
@@ -114,11 +117,13 @@ export function lineArtFittedUrl(id: string): string | null {
 		const el = holder.appendChild(document.importNode(doc.documentElement, true)) as unknown as SVGSVGElement;
 		const b = el.getBBox();
 		if (b.width > 0 && b.height > 0) {
-			// Half the stroke width around the paths, plus a little air.
+			// Half the stroke width around the paths, plus a little air. The square is at least
+			// MIN_SIDE units, so short drawings are enlarged less than tall ones and keep some of
+			// their difference in height; all stand on the same ground line at the bottom.
 			const pad = 1.2 + 1;
-			const side = Math.max(b.width, b.height) + pad * 2;
+			const side = Math.max(b.width, b.height, MIN_SIDE) + pad * 2;
 			const x = b.x + b.width / 2 - side / 2;
-			const y = b.y + b.height / 2 - side / 2;
+			const y = b.y + b.height + pad - side;
 			url = toUrl(svg.replace('viewBox="0 0 40 54"', `viewBox="${x.toFixed(2)} ${y.toFixed(2)} ${side.toFixed(2)} ${side.toFixed(2)}"`));
 		}
 	} catch {

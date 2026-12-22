@@ -157,7 +157,7 @@ export const DEFAULT_SETTINGS: GardenSettings = {
 	spacing: 1,
 	page: DEFAULT_PAGE_STATE,
 	unplantedEmoji: '🌰',
-	sidebarTendCount: 8,
+	sidebarTendCount: 10,
 	statusBar: true,
 };
 
@@ -178,6 +178,8 @@ export function withDefaults(saved: Partial<GardenSettings> | null | undefined):
 		return merged;
 	});
 	s.page = normalizePageState(s.page);
+	// 0.2.1: the list loads more on demand, 10 at a time; a count left at the old default (8) takes the new one.
+	if (s.sidebarTendCount === 8) s.sidebarTendCount = 10;
 	if (!['isometric', 'flat', 'square'].includes(s.tilt)) s.tilt = 'isometric';
 	return s;
 }

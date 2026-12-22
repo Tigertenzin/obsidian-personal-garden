@@ -381,6 +381,32 @@ body {
 	width: 16px;
 	height: 16px;
 }
+/* Which stages the list includes: icon toggles, then the count. */
+.pg-tend-stages {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	margin: -2px 0 4px;
+}
+.pg-tend-stage {
+	opacity: 0.45;
+}
+.pg-tend-stage.is-active {
+	opacity: 1;
+	background-color: var(--background-modifier-hover);
+	border-radius: var(--clickable-icon-radius, 6px);
+}
+.pg-tend-total {
+	margin-left: auto;
+}
+.pg-tend-more {
+	display: block;
+	width: 100%;
+	margin-top: 6px;
+	height: auto;
+	padding: 4px 8px;
+	font-size: var(--font-ui-smaller);
+}
 /* Oldest · Recent · Random: icon buttons, the chosen one in a squircle. */
 .pg-side-head-btns {
 	display: flex;

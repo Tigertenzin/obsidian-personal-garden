@@ -32,3 +32,11 @@ describe('normalizePageState', () => {
 		expect(withDefaults({ page: { zoom: 3 } as never }).page.zoom).toBe(3);
 	});
 });
+
+describe('sidebarTendCount', () => {
+	it('starts at 10, and a count left at the old default (8) becomes 10', () => {
+		expect(withDefaults({}).sidebarTendCount).toBe(10);
+		expect(withDefaults({ sidebarTendCount: 8 }).sidebarTendCount).toBe(10);
+		expect(withDefaults({ sidebarTendCount: 15 }).sidebarTendCount).toBe(15);
+	});
+});

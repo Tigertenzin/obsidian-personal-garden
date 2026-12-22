@@ -16,9 +16,15 @@ const TEND_MODES: { id: TendMode; icon: string; label: string; tip: string }[] =
 ];
 /** localStorage key (per vault, per device) for the sidebar's own choices. */
 const SIDEBAR_STATE_KEY = 'personal-garden-sidebar';
+/** Stages the "to tend" list can include (the default statuses' ids); sapling and pruning to start with. */
+const TEND_STAGES = ['sapling', 'sprout', 'pruning'];
+const DEFAULT_TEND_STAGES = ['sapling', 'pruning'];
 
 export class GardenSidebarView extends ItemView {
 	private tendMode: TendMode = 'oldest';
+	private tendStages: string[] = [...DEFAULT_TEND_STAGES];
+	/** How many of the list are shown: the setting's count, plus that many more per "Show more". */
+	private tendShown = 0;
 	private shuffleSeed = 1;
 	private readonly refreshSoon = debounce(() => this.refresh(), 150, true);
 
@@ -32,8 +38,10 @@ export class GardenSidebarView extends ItemView {
 
 	async onOpen(): Promise<void> {
 		this.contentEl.addClass('pg-sidebar');
-		const saved = this.app.loadLocalStorage(SIDEBAR_STATE_KEY) as { tend?: TendMode } | null;
+		const saved = this.app.loadLocalStorage(SIDEBAR_STATE_KEY) as { tend?: TendMode; stages?: string[] } | null;
 		if (saved?.tend && TEND_MODES.some((m) => m.id === saved.tend)) this.tendMode = saved.tend;
+		const stages = (saved?.stages ?? []).filter((id) => TEND_STAGES.includes(id));
+		if (stages.length) this.tendStages = stages;
 		this.newShuffle();
 		this.registerEvent(this.plugin.index.on('changed', () => this.refreshSoon()));
 		// The current note follows the focused tab of the main area: a note opened in it, or
@@ -131,8 +139,9 @@ export class GardenSidebarView extends ItemView {
 				if (m.id === 'random') this.newShuffle();
 				if (m.id !== this.tendMode) {
 					this.tendMode = m.id;
-					this.app.saveLocalStorage(SIDEBAR_STATE_KEY, { tend: m.id });
+					this.saveState();
 				}
+				this.tendShown = 0;
 				this.refresh();
 			});
 		}
@@ -141,11 +150,33 @@ export class GardenSidebarView extends ItemView {
 		setIcon(all, 'list');
 		setTooltip(all, 'Show them all in the garden');
 		// Random has no order of its own in the garden's list: oldest first there.
-		all.addEventListener('click', () => void this.plugin.openGarden({ statuses: ['sapling', 'pruning'] }, 'modified', this.tendMode === 'recent'));
+		all.addEventListener('click', () => void this.plugin.openGarden({ statuses: [...this.tendStages] }, 'modified', this.tendMode === 'recent'));
 
-		const notes = this.tendList();
+		// Which stages: icon toggles (at least one stays on), and how many notes that makes.
+		const candidates = this.tendCandidates();
+		const bar = el.createDiv({ cls: 'pg-tend-stages' });
+		for (const id of TEND_STAGES) {
+			const st = this.plugin.index.statusById(id);
+			if (!st) continue;
+			const on = this.tendStages.includes(id);
+			const b = bar.createEl('button', { cls: 'clickable-icon pg-tend-stage' + (on ? ' is-active' : '') });
+			statusIcon(this.app, b, st, 18, '', true);
+			setTooltip(b, `${st.name}: ${on ? 'included (click to leave out)' : 'click to include'}`);
+			b.addEventListener('click', () => {
+				if (on && this.tendStages.length === 1) return;
+				this.tendStages = on ? this.tendStages.filter((x) => x !== id) : TEND_STAGES.filter((x) => x === id || this.tendStages.includes(x));
+				this.tendShown = 0;
+				this.saveState();
+				this.refresh();
+			});
+		}
+		bar.createSpan({ cls: 'pg-muted pg-small pg-tend-total', text: `${candidates.length} note${candidates.length === 1 ? '' : 's'}` });
+
+		const page = Math.max(1, this.plugin.settings.sidebarTendCount);
+		if (this.tendShown < page) this.tendShown = page;
+		const notes = this.tendList(candidates).slice(0, this.tendShown);
 		if (!notes.length) {
-			el.createDiv({ cls: 'pg-muted', text: 'Nothing to tend: no saplings or notes to prune.' });
+			el.createDiv({ cls: 'pg-muted', text: 'Nothing to tend in these stages.' });
 			return;
 		}
 		const ul = el.createDiv({ cls: 'pg-tend-list' });
@@ -164,21 +195,37 @@ export class GardenSidebarView extends ItemView {
 				menu.showAtMouseEvent(evt);
 			});
 		}
+		const left = candidates.length - notes.length;
+		if (left > 0) {
+			const more = el.createEl('button', { cls: 'pg-tend-more', text: `Show ${Math.min(page, left)} more` });
+			more.addEventListener('click', () => {
+				this.tendShown += page;
+				this.refresh();
+			});
+		}
+	}
+
+	private saveState(): void {
+		this.app.saveLocalStorage(SIDEBAR_STATE_KEY, { tend: this.tendMode, stages: this.tendStages });
 	}
 
 	private newShuffle(): void {
 		this.shuffleSeed = Math.floor(Math.random() * 1e9) + 1;
 	}
 
-	/** Saplings and notes to prune: the longest untouched, the most recently modified, or a random handful. */
-	private tendList(): GardenNote[] {
-		const n = this.plugin.settings.sidebarTendCount;
-		const candidates = this.plugin.index.notes().filter((x) => x.status === 'sapling' || x.status === 'pruning');
+	/** Notes in the chosen stages. */
+	private tendCandidates(): GardenNote[] {
+		const stages = new Set(this.tendStages);
+		return this.plugin.index.notes().filter((x) => stages.has(x.status));
+	}
+
+	/** In order: the longest untouched, the most recently modified, or shuffled. */
+	private tendList(candidates: GardenNote[]): GardenNote[] {
 		if (this.tendMode === 'random') {
 			const seed = this.shuffleSeed;
-			return [...candidates].sort((a, b) => hash(a.path + seed) - hash(b.path + seed)).slice(0, n);
+			return [...candidates].sort((a, b) => hash(a.path + seed) - hash(b.path + seed));
 		}
 		const dir = this.tendMode === 'recent' ? -1 : 1;
-		return [...candidates].sort((a, b) => dir * (a.mtime - b.mtime)).slice(0, n);
+		return [...candidates].sort((a, b) => dir * (a.mtime - b.mtime));
 	}
 }
