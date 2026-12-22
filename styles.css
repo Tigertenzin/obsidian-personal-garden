@@ -381,45 +381,22 @@ body {
 	width: 16px;
 	height: 16px;
 }
-/* Oldest · Recent · Random, a segmented control. */
-.pg-tend-modes {
-	display: flex;
-	margin-bottom: 6px;
-	border: 1px solid var(--background-modifier-border);
-	border-radius: var(--radius-s);
-	overflow: hidden;
-}
-.pg-tend-mode {
-	flex: 1;
+/* Oldest · Recent · Random: icon buttons, the chosen one in a squircle. */
+.pg-side-head-btns {
 	display: flex;
 	align-items: center;
-	justify-content: center;
-	gap: 4px;
-	height: auto;
-	padding: 3px 6px;
-	border: none;
-	border-radius: 0;
-	box-shadow: none;
-	background: transparent;
-	font-size: var(--font-ui-smaller);
-	color: var(--text-muted);
-}
-.pg-tend-mode + .pg-tend-mode {
-	border-left: 1px solid var(--background-modifier-border);
-}
-.pg-tend-mode:hover {
-	background: var(--background-modifier-hover);
+	gap: 2px;
 }
 .pg-tend-mode.is-active {
-	background: var(--interactive-accent);
-	color: var(--text-on-accent);
+	color: var(--interactive-accent);
+	background-color: var(--background-modifier-hover);
+	border-radius: var(--clickable-icon-radius, 6px);
 }
-.pg-tend-mode-icon {
-	display: flex;
-}
-.pg-tend-mode-icon svg {
-	width: 12px;
-	height: 12px;
+.pg-side-head-sep {
+	width: 1px;
+	height: 16px;
+	margin: 0 4px;
+	background: var(--background-modifier-border);
 }
 .pg-unplanted-callout {
 	display: flex;

@@ -9,10 +9,10 @@ export const SIDEBAR_VIEW = 'personal-garden-sidebar';
 
 /** How the "to tend" list picks its notes. */
 type TendMode = 'oldest' | 'recent' | 'random';
-const TEND_MODES: { id: TendMode; label: string; tip: string }[] = [
-	{ id: 'oldest', label: 'Oldest', tip: 'Longest untouched first' },
-	{ id: 'recent', label: 'Recent', tip: 'Most recently modified first' },
-	{ id: 'random', label: 'Random', tip: 'A random handful (click again for another)' },
+const TEND_MODES: { id: TendMode; icon: string; label: string; tip: string }[] = [
+	{ id: 'oldest', icon: 'hourglass', label: 'oldest', tip: 'Oldest: longest untouched first' },
+	{ id: 'recent', icon: 'clock', label: 'recent', tip: 'Recent: most recently modified first' },
+	{ id: 'random', icon: 'shuffle', label: 'random', tip: 'Random: a random handful (click again for another)' },
 ];
 /** localStorage key (per vault, per device) for the sidebar's own choices. */
 const SIDEBAR_STATE_KEY = 'personal-garden-sidebar';
@@ -119,18 +119,12 @@ export class GardenSidebarView extends ItemView {
 
 	private renderTend(el: HTMLElement): void {
 		const head = el.createDiv({ cls: 'pg-side-head' });
-		head.createSpan({ text: 'To tend' });
-		const all = head.createEl('button', { cls: 'clickable-icon' });
-		setIcon(all, 'list');
-		setTooltip(all, 'Show them all in the garden');
-		// Random has no order of its own in the garden's list: oldest first there.
-		all.addEventListener('click', () => void this.plugin.openGarden({ statuses: ['sapling', 'pruning'] }, 'modified', this.tendMode === 'recent'));
-
-		const modes = el.createDiv({ cls: 'pg-tend-modes' });
+		const mode = TEND_MODES.find((m) => m.id === this.tendMode) ?? TEND_MODES[0];
+		head.createSpan({ text: `To tend (${mode.label})` });
+		const btns = head.createDiv({ cls: 'pg-side-head-btns' });
 		for (const m of TEND_MODES) {
-			const b = modes.createEl('button', { cls: 'pg-tend-mode' + (m.id === this.tendMode ? ' is-active' : '') });
-			if (m.id === 'random') setIcon(b.createSpan({ cls: 'pg-tend-mode-icon' }), 'shuffle');
-			b.createSpan({ text: m.label });
+			const b = btns.createEl('button', { cls: 'clickable-icon pg-tend-mode' + (m.id === this.tendMode ? ' is-active' : '') });
+			setIcon(b, m.icon);
 			setTooltip(b, m.tip);
 			b.addEventListener('click', () => {
 				// Random always deals a new handful, also when it's already showing.
@@ -142,6 +136,12 @@ export class GardenSidebarView extends ItemView {
 				this.refresh();
 			});
 		}
+		btns.createDiv({ cls: 'pg-side-head-sep' });
+		const all = btns.createEl('button', { cls: 'clickable-icon' });
+		setIcon(all, 'list');
+		setTooltip(all, 'Show them all in the garden');
+		// Random has no order of its own in the garden's list: oldest first there.
+		all.addEventListener('click', () => void this.plugin.openGarden({ statuses: ['sapling', 'pruning'] }, 'modified', this.tendMode === 'recent'));
 
 		const notes = this.tendList();
 		if (!notes.length) {
