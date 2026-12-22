@@ -85,8 +85,47 @@ export const LINE_ART: Record<string, string> = {
 		<path d="M3 52h34" stroke="${BROWN}"/>`),
 };
 
+const toUrl = (svg: string) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace(/\s*\n\s*/g, ' '));
+
 /** A data: URL for a status's line-art icon, if there is one. */
 export function lineArtUrl(id: string): string | null {
 	const svg = LINE_ART[id];
-	return svg ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace(/\s*\n\s*/g, ' ')) : null;
+	return svg ? toUrl(svg) : null;
+}
+
+const fitted = new Map<string, string>();
+
+/**
+ * The same icon cropped to the drawing itself, in a square, for buttons: in the garden every
+ * drawing stands on the bottom of the same 40 × 54 canvas (so a sapling is short next to a
+ * grove), which leaves a short one tiny, with empty space above it, in a small button.
+ */
+export function lineArtFittedUrl(id: string): string | null {
+	const svg = LINE_ART[id];
+	if (!svg) return null;
+	const cached = fitted.get(id);
+	if (cached) return cached;
+	let url = toUrl(svg);
+	// Measure the drawing (getBBox needs it in the document; hidden, off-screen).
+	const holder = document.body.createDiv();
+	holder.setCssStyles({ position: 'absolute', left: '-9999px', top: '0', visibility: 'hidden' });
+	try {
+		const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
+		const el = holder.appendChild(document.importNode(doc.documentElement, true)) as unknown as SVGSVGElement;
+		const b = el.getBBox();
+		if (b.width > 0 && b.height > 0) {
+			// Half the stroke width around the paths, plus a little air.
+			const pad = 1.2 + 1;
+			const side = Math.max(b.width, b.height) + pad * 2;
+			const x = b.x + b.width / 2 - side / 2;
+			const y = b.y + b.height / 2 - side / 2;
+			url = toUrl(svg.replace('viewBox="0 0 40 54"', `viewBox="${x.toFixed(2)} ${y.toFixed(2)} ${side.toFixed(2)} ${side.toFixed(2)}"`));
+		}
+	} catch {
+		// Keep the uncropped icon.
+	} finally {
+		holder.remove();
+	}
+	fitted.set(id, url);
+	return url;
 }

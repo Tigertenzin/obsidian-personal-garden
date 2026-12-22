@@ -1,7 +1,7 @@
 // Small UI helpers shared by the views, modals and the code block.
 import { App, Keymap, Menu, Notice, TFile, WorkspaceLeaf } from 'obsidian';
 import type { GardenStatus, IconStyle } from './settings';
-import { lineArtUrl } from './lineArt';
+import { lineArtFittedUrl, lineArtUrl } from './lineArt';
 import type PersonalGardenPlugin from './main';
 import { UNPLANTED } from './model';
 import { statusActions } from './status';
@@ -18,10 +18,10 @@ export function setIconStyle(style: IconStyle, unplanted: string): void {
  * The image URL for a status's icon: the built-in line art when that style is on (and the status
  * has one), otherwise its vault image; null when there's neither (its emoji is used).
  */
-export function iconUrl(app: App, status: GardenStatus | undefined): string | null {
+export function iconUrl(app: App, status: GardenStatus | undefined, fit = false): string | null {
 	if (!status || iconStyle === 'emoji') return null;
 	if (iconStyle === 'lineArt') {
-		const art = lineArtUrl(status.id);
+		const art = fit ? lineArtFittedUrl(status.id) : lineArtUrl(status.id);
 		if (art) return art;
 	}
 	if (!status.icon) return null;
@@ -39,12 +39,14 @@ export function statusIcon(
 	status: GardenStatus | undefined | typeof UNPLANTED,
 	size: number,
 	cls = '',
+	/** Crop line art to the drawing (for buttons), instead of standing it on the garden's ground. */
+	fit = false,
 ): HTMLElement {
 	const wrap = parent.createSpan({ cls: 'pg-icon ' + cls });
 	wrap.style.setProperty('--pg-icon-size', `${size}px`);
 	if (status === UNPLANTED || !status) {
 		// Unplanted: line-art seed in soil, the unplanted emoji, or a little CSS mound of soil.
-		const art = iconStyle === 'lineArt' ? lineArtUrl(UNPLANTED) : null;
+		const art = iconStyle === 'lineArt' ? (fit ? lineArtFittedUrl(UNPLANTED) : lineArtUrl(UNPLANTED)) : null;
 		if (art) wrap.createEl('img', { attr: { src: art, alt: 'Unplanted', draggable: 'false' } });
 		else if (iconStyle === 'emoji') {
 			wrap.addClass('pg-icon-emoji');
@@ -55,7 +57,7 @@ export function statusIcon(
 		}
 		return wrap;
 	}
-	const url = iconUrl(app, status);
+	const url = iconUrl(app, status, fit);
 	if (url) {
 		wrap.createEl('img', { attr: { src: url, alt: status.name, draggable: 'false' } });
 	} else {

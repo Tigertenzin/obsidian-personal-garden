@@ -69,7 +69,7 @@ export class GardenSidebarView extends ItemView {
 		const excluded = index.isExcluded(file);
 		const top = el.createDiv({ cls: 'pg-current-top' });
 		const iconBox = top.createDiv({ cls: 'pg-current-icon' });
-		statusIcon(this.app, iconBox, status ?? UNPLANTED, 40);
+		statusIcon(this.app, iconBox, status ?? UNPLANTED, 40, '', true);
 		const text = top.createDiv({ cls: 'pg-current-text' });
 		text.createDiv({ cls: 'pg-current-name', text: file.basename });
 		text.createDiv({ cls: 'pg-current-status', text: status ? `${status.name} ${status.emoji}` : 'No garden status' });
@@ -84,7 +84,7 @@ export class GardenSidebarView extends ItemView {
 			const row = el.createDiv({ cls: 'pg-actions' });
 			for (const a of next) {
 				const b = row.createEl('button', { cls: 'pg-action mod-cta' });
-				if (a.status) statusIcon(this.app, b, a.status, 16);
+				if (a.status) statusIcon(this.app, b, a.status, 18, '', true);
 				b.createSpan({ text: `${a.hint} → ${a.status?.name}` });
 				b.addEventListener('click', () => this.plugin.setStatusMany([file], a.status));
 			}
@@ -92,7 +92,7 @@ export class GardenSidebarView extends ItemView {
 		const strip = el.createDiv({ cls: 'pg-status-strip' });
 		list.forEach((a, i) => {
 			const b = strip.createEl('button', { cls: `pg-strip-btn is-${a.kind}` });
-			if (a.status) statusIcon(this.app, b, a.status, 18);
+			if (a.status) statusIcon(this.app, b, a.status, 24, '', true);
 			else setIcon(b, 'eraser');
 			const tip = a.kind === 'current' ? `${a.label} (current)` : a.kind === 'next' ? `${a.hint} → ${a.label}` : a.label;
 			setTooltip(b, `${i + 1}. ${tip}`);
