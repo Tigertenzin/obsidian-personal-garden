@@ -61,9 +61,11 @@ mound of soil for unplanted notes, all drawn for this plugin), or each status's 
 - **The list** under the garden: sortable by status, name, folder, links, modified or created,
   optionally grouped by status or folder. Right-click a note to change its status (clicking or tapping its icon does nothing, so a status is never changed by accident).
 - **The sidebar** (*Open the garden sidebar*): the current note's stage, big buttons for the
-  stages it moves on to, and a strip of every status in the same order (current one outlined),
-  garden counts, and a "to tend" list of the longest-untouched saplings and notes to prune (or a
-  random handful).
+  stages it moves on to, and a strip of every status in the same order (current one outlined).
+  It follows the focused tab of the main area: for a page that isn't a note (the graph, the
+  garden page, another plugin's page) it says so, with no buttons. Below that, *Open the garden*,
+  and a "to tend" list of saplings and notes to prune: *Oldest* (longest untouched), *Recent*
+  (most recently modified) or *Random* (click it again for another handful).
 - **One command to change a status** (*Change this note’s garden status…*): every status in the same order
   every time (the order in settings), numbered so 1–9 picks one. The current status is marked,
   the stages this note moves on to are tagged (*Grow*, *Revise*, *Revive*, or *Plant* for a note

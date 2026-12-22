@@ -7,8 +7,19 @@ import { addStatusItems, openNote, relativeTime, statusIcon } from '../ui';
 
 export const SIDEBAR_VIEW = 'personal-garden-sidebar';
 
+/** How the "to tend" list picks its notes. */
+type TendMode = 'oldest' | 'recent' | 'random';
+const TEND_MODES: { id: TendMode; label: string; tip: string }[] = [
+	{ id: 'oldest', label: 'Oldest', tip: 'Longest untouched first' },
+	{ id: 'recent', label: 'Recent', tip: 'Most recently modified first' },
+	{ id: 'random', label: 'Random', tip: 'A random handful (click again for another)' },
+];
+/** localStorage key (per vault, per device) for the sidebar's own choices. */
+const SIDEBAR_STATE_KEY = 'personal-garden-sidebar';
+
 export class GardenSidebarView extends ItemView {
-	private shuffleSeed = 0;
+	private tendMode: TendMode = 'oldest';
+	private shuffleSeed = 1;
 	private readonly refreshSoon = debounce(() => this.refresh(), 150, true);
 
 	constructor(leaf: WorkspaceLeaf, private plugin: PersonalGardenPlugin) {
@@ -21,10 +32,16 @@ export class GardenSidebarView extends ItemView {
 
 	async onOpen(): Promise<void> {
 		this.contentEl.addClass('pg-sidebar');
+		const saved = this.app.loadLocalStorage(SIDEBAR_STATE_KEY) as { tend?: TendMode } | null;
+		if (saved?.tend && TEND_MODES.some((m) => m.id === saved.tend)) this.tendMode = saved.tend;
+		this.newShuffle();
 		this.registerEvent(this.plugin.index.on('changed', () => this.refreshSoon()));
+		// The current note follows the focused tab of the main area: a note opened in it, or
+		// another tab (a note or not) focused.
 		this.registerEvent(this.app.workspace.on('file-open', () => this.refreshSoon()));
+		this.registerEvent(this.app.workspace.on('active-leaf-change', () => this.refreshSoon()));
 		this.registerEvent(this.app.metadataCache.on('changed', (f) => {
-			if (f === this.app.workspace.getActiveFile()) this.refreshSoon();
+			if (f === this.plugin.currentNote().file) this.refreshSoon();
 		}));
 		this.refresh();
 	}
@@ -37,14 +54,14 @@ export class GardenSidebarView extends ItemView {
 		const el = this.contentEl;
 		el.empty();
 		this.renderCurrent(el.createDiv({ cls: 'pg-side-section pg-current' }));
-		this.renderSummary(el.createDiv({ cls: 'pg-side-section' }));
+		this.renderGarden(el.createDiv({ cls: 'pg-side-section' }));
 		this.renderTend(el.createDiv({ cls: 'pg-side-section' }));
 	}
 
 	private renderCurrent(el: HTMLElement): void {
-		const file = this.app.workspace.getActiveFile();
-		if (!file || file.extension !== 'md') {
-			el.createDiv({ cls: 'pg-muted', text: 'Open a note to see its growth stage.' });
+		const { file, page } = this.plugin.currentNote();
+		if (!file) {
+			el.createDiv({ cls: 'pg-muted', text: page ? `${page} isn't a note, so it has no growth stage.` : 'Open a note to see its growth stage.' });
 			return;
 		}
 		const index = this.plugin.index;
@@ -84,26 +101,13 @@ export class GardenSidebarView extends ItemView {
 		});
 	}
 
-	private renderSummary(el: HTMLElement): void {
-		const notes = this.plugin.index.notes();
-		const counts = countByStatus(notes);
-		const head = el.createDiv({ cls: 'pg-side-head' });
-		head.createSpan({ text: 'Garden' });
-		const open = head.createEl('button', { cls: 'clickable-icon' });
-		setIcon(open, 'flower-2');
-		setTooltip(open, 'Open the garden');
+	/** A button to the garden page, and a nudge about notes in watched folders without a status. */
+	private renderGarden(el: HTMLElement): void {
+		const open = el.createEl('button', { cls: 'pg-open-garden' });
+		setIcon(open.createSpan({ cls: 'pg-open-garden-icon' }), 'flower-2');
+		open.createSpan({ text: 'Open the garden' });
 		open.addEventListener('click', () => void this.plugin.openGarden());
-		const row = el.createDiv({ cls: 'pg-side-counts' });
-		for (const s of this.plugin.settings.statuses) {
-			const c = counts.get(s.id) ?? 0;
-			if (!c) continue;
-			const chip = row.createEl('button', { cls: 'pg-side-count' });
-			statusIcon(this.app, chip, s, 16);
-			chip.createSpan({ text: String(c) });
-			setTooltip(chip, `${c} ${s.name}: show in the garden`);
-			chip.addEventListener('click', () => void this.plugin.openGarden({ statuses: [s.id] }));
-		}
-		const unplanted = counts.get(UNPLANTED) ?? 0;
+		const unplanted = countByStatus(this.plugin.index.notes()).get(UNPLANTED) ?? 0;
 		if (unplanted) {
 			const warn = el.createDiv({ cls: 'pg-unplanted-callout' });
 			statusIcon(this.app, warn, UNPLANTED, 16);
@@ -115,23 +119,29 @@ export class GardenSidebarView extends ItemView {
 
 	private renderTend(el: HTMLElement): void {
 		const head = el.createDiv({ cls: 'pg-side-head' });
-		head.createSpan({ text: this.shuffleSeed ? 'To tend (random)' : 'To tend (longest untouched)' });
-		const btns = head.createDiv({ cls: 'pg-side-head-btns' });
-		const shuffle = btns.createEl('button', { cls: 'clickable-icon' + (this.shuffleSeed ? ' is-active' : '') });
-		setIcon(shuffle, 'shuffle');
-		setTooltip(shuffle, this.shuffleSeed ? 'Shuffle again (right-click: back to oldest first)' : 'Show a random handful instead');
-		shuffle.addEventListener('click', () => {
-			this.shuffleSeed = Math.floor(Math.random() * 1e9) + 1;
-			this.refresh();
-		});
-		shuffle.addEventListener('contextmenu', () => {
-			this.shuffleSeed = 0;
-			this.refresh();
-		});
-		const all = btns.createEl('button', { cls: 'clickable-icon' });
+		head.createSpan({ text: 'To tend' });
+		const all = head.createEl('button', { cls: 'clickable-icon' });
 		setIcon(all, 'list');
 		setTooltip(all, 'Show them all in the garden');
-		all.addEventListener('click', () => void this.plugin.openGarden({ statuses: ['sapling', 'pruning'] }, 'modified', false));
+		// Random has no order of its own in the garden's list: oldest first there.
+		all.addEventListener('click', () => void this.plugin.openGarden({ statuses: ['sapling', 'pruning'] }, 'modified', this.tendMode === 'recent'));
+
+		const modes = el.createDiv({ cls: 'pg-tend-modes' });
+		for (const m of TEND_MODES) {
+			const b = modes.createEl('button', { cls: 'pg-tend-mode' + (m.id === this.tendMode ? ' is-active' : '') });
+			if (m.id === 'random') setIcon(b.createSpan({ cls: 'pg-tend-mode-icon' }), 'shuffle');
+			b.createSpan({ text: m.label });
+			setTooltip(b, m.tip);
+			b.addEventListener('click', () => {
+				// Random always deals a new handful, also when it's already showing.
+				if (m.id === 'random') this.newShuffle();
+				if (m.id !== this.tendMode) {
+					this.tendMode = m.id;
+					this.app.saveLocalStorage(SIDEBAR_STATE_KEY, { tend: m.id });
+				}
+				this.refresh();
+			});
+		}
 
 		const notes = this.tendList();
 		if (!notes.length) {
@@ -156,14 +166,19 @@ export class GardenSidebarView extends ItemView {
 		}
 	}
 
-	/** Saplings and notes to prune: the longest-untouched ones, or a random handful. */
+	private newShuffle(): void {
+		this.shuffleSeed = Math.floor(Math.random() * 1e9) + 1;
+	}
+
+	/** Saplings and notes to prune: the longest untouched, the most recently modified, or a random handful. */
 	private tendList(): GardenNote[] {
 		const n = this.plugin.settings.sidebarTendCount;
 		const candidates = this.plugin.index.notes().filter((x) => x.status === 'sapling' || x.status === 'pruning');
-		if (this.shuffleSeed) {
+		if (this.tendMode === 'random') {
 			const seed = this.shuffleSeed;
 			return [...candidates].sort((a, b) => hash(a.path + seed) - hash(b.path + seed)).slice(0, n);
 		}
-		return [...candidates].sort((a, b) => a.mtime - b.mtime).slice(0, n);
+		const dir = this.tendMode === 'recent' ? -1 : 1;
+		return [...candidates].sort((a, b) => dir * (a.mtime - b.mtime)).slice(0, n);
 	}
 }

@@ -1,4 +1,4 @@
-import { Menu, Notice, Plugin, TAbstractFile, TFile, WorkspaceLeaf } from 'obsidian';
+import { FileView, Menu, Notice, Plugin, TAbstractFile, TFile, View, WorkspaceLeaf } from 'obsidian';
 import { GardenSettings, GardenStatus, normalizePageState, withDefaults } from './settings';
 import { GardenIndex } from './garden';
 import { GardenFilter, hash, SortKey } from './model';
@@ -145,9 +145,28 @@ export default class PersonalGardenPlugin extends Plugin {
 
 	// ---- commands ---------------------------------------------------------------------------
 
+	/**
+	 * The note in the focused tab of the main area, or null when that tab isn't a note (`page` is
+	 * then its title, e.g. "Graph view"). Sidebar tabs don't count, so clicking the garden sidebar
+	 * keeps the note. Not `getActiveFile()`: for a page that isn't a note it returns the last note
+	 * that was open, which made the sidebar and status bar show (and change) a note out of sight.
+	 */
+	currentNote(): { file: TFile | null; page: string | null } {
+		const ws = this.app.workspace;
+		let leaf: WorkspaceLeaf | null = ws.getActiveViewOfType(View)?.leaf ?? null;
+		if (leaf) {
+			const root = leaf.getRoot();
+			if (root === ws.leftSplit || root === ws.rightSplit) leaf = null;
+		}
+		leaf ??= ws.getMostRecentLeaf();
+		if (!leaf) return { file: null, page: null };
+		const view = leaf.view;
+		if (view instanceof FileView && view.file?.extension === 'md') return { file: view.file, page: null };
+		return { file: null, page: view.getViewType() === 'empty' ? null : leaf.getDisplayText() };
+	}
+
 	private activeNote(): TFile | null {
-		const f = this.app.workspace.getActiveFile();
-		return f && f.extension === 'md' ? f : null;
+		return this.currentNote().file;
 	}
 
 	private registerCommands(): void {
@@ -192,7 +211,7 @@ export default class PersonalGardenPlugin extends Plugin {
 			this.notify('No saplings to tend. 🌿');
 			return;
 		}
-		const active = this.app.workspace.getActiveFile()?.path;
+		const active = this.activeNote()?.path;
 		const pool = saplings.length > 1 ? saplings.filter((n) => n.path !== active) : saplings;
 		const pick = mode === 'random'
 			? pool[hash(String(Math.random())) % pool.length]
@@ -228,8 +247,9 @@ export default class PersonalGardenPlugin extends Plugin {
 			if (f) new StatusModal(this.app, this, [f]).open();
 		});
 		this.registerEvent(this.app.workspace.on('file-open', () => this.updateStatusBar()));
+		this.registerEvent(this.app.workspace.on('active-leaf-change', () => this.updateStatusBar()));
 		this.registerEvent(this.app.metadataCache.on('changed', (f) => {
-			if (f === this.app.workspace.getActiveFile()) this.updateStatusBar();
+			if (f === this.activeNote()) this.updateStatusBar();
 		}));
 		this.app.workspace.onLayoutReady(() => this.updateStatusBar());
 	}
