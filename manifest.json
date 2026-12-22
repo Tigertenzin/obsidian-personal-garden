@@ -1,7 +1,7 @@
 {
   "id": "personal-garden",
   "name": "Personal Garden",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "minAppVersion": "1.7.2",
   "description": "See the growth stages of your notes as a little garden, and tend the ones that need developing.",
   "author": "Tigertenzin",
